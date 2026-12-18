@@ -12,7 +12,7 @@
   header h1{font-size:22px;margin:0;flex:1;font-weight:700;letter-spacing:.5px}
   header button{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:18px;cursor:pointer;padding:8px 12px;border-radius:8px;font-weight:600}
   header button:hover{background:rgba(255,255,255,.28)}
-  #backBtn{display:none} /* strogo sakriveno dok nije potrebno */
+  #backBtn{display:none}
   main{padding:18px;flex:1}
   button,input,select,textarea{font-family:inherit;font-size:17px}
   .btn{display:block;width:100%;padding:20px;border:none;border-radius:12px;background:#00897b;color:#fff;font-size:21px;font-weight:700;cursor:pointer;margin-bottom:12px;text-align:center;box-shadow:0 2px 6px rgba(0,137,123,.25)}
@@ -29,8 +29,6 @@
   .card p{margin:3px 0;color:#475569;font-size:15px}
   .row{display:flex;gap:10px;align-items:center}
   .row>*{flex:1}
-  .chip{display:inline-block;padding:12px 18px;border:1.5px solid #00897b;border-radius:24px;margin:5px;cursor:pointer;background:#e0f2f1;color:#00695c;font-size:16px;font-weight:700}
-  .chip:hover{background:#b2dfdb}
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:16px 26px;border-radius:12px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;max-width:92%;font-size:17px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3)}
   .toast.show{opacity:1}
   .empty{text-align:center;color:#94a3b8;padding:28px;font-size:16px}
@@ -42,9 +40,6 @@
   .list-item .info small{color:#64748b;font-size:14px}
   .icon-btn{background:#f1f5f9;border:none;font-size:19px;cursor:pointer;padding:8px 10px;border-radius:8px}
   .icon-btn:hover{background:#e2e8f0}
-  .pill{display:inline-block;padding:3px 10px;border-radius:14px;font-size:13px;font-weight:700;background:#e0f2f1;color:#00695c}
-  .pill.cancel{background:#fee2e2;color:#b91c1c}
-  .pill.done{background:#dcfce7;color:#166534}
   .flex-line{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .corner-btn{background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:15px}
   .corner-btn:hover{background:#e2e8f0}
@@ -57,10 +52,49 @@
   .big-btn{font-size:26px;padding:28px 20px;border-radius:16px;margin-bottom:18px}
   .pin-input{font-size:32px;text-align:center;letter-spacing:14px;padding:18px}
   .err{background:#fee2e2;color:#991b1b;padding:12px;border-radius:10px;margin-bottom:12px;font-weight:600}
+
+  /* ===== NOVI PREGLED — VIZUELNI RASPORED ===== */
+  .day-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .day-bar .btn{width:auto;padding:12px 16px;margin:0;font-size:18px}
+  .day-title{flex:1;text-align:center;font-weight:800;font-size:17px}
+  .stats-row{display:flex;gap:8px;margin-bottom:14px}
+  .stat-chip{flex:1;text-align:center;padding:10px;border-radius:10px;font-weight:800;font-size:15px}
+  .stat-free{background:#dcfce7;color:#166534;border:1.5px solid #22c55e}
+  .stat-busy{background:#fee2e2;color:#991b1b;border:1.5px solid #ef4444}
+  .schedule-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+  .slot-card{border-radius:12px;padding:12px;cursor:pointer;transition:transform .08s;position:relative;overflow:hidden}
+  .slot-card:active{transform:scale(.98)}
+  .slot-free{background:#f0fdfa;border:2px solid #14b8a6;color:#0f766e}
+  .slot-free:hover{background:#ccfbf1}
+  .slot-free .slot-time{font-size:20px;font-weight:900}
+  .slot-free .slot-sub{font-size:13px;font-weight:600;color:#0d9488}
+  .slot-busy{background:#fef2f2;border:2px solid #ef4444;border-left:8px solid #dc2626;color:#7f1d1d;grid-column:span 2}
+  .slot-busy:hover{background:#fee2e2}
+  .slot-busy .slot-time{font-size:16px;font-weight:800;color:#b91c1c}
+  .slot-busy .slot-name{font-size:18px;font-weight:900;color:#7f1d1d;margin:2px 0;line-height:1.2}
+  .slot-busy .slot-sub{font-size:13px;color:#991b1b}
+  .badge-dur{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:800;margin-left:6px;vertical-align:middle}
+  .slot-free .badge-dur{background:#99f6e4;color:#115e59}
+  .slot-busy .badge-dur{background:#dc2626;color:#fff}
+  .badge-15{outline:2px solid #f59e0b}
+
+  /* ===== VIBER-STYLE NOTIFIKACIJA GORE ===== */
+  #topNotifs{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:94%;max-width:640px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+  .top-notif{pointer-events:auto;background:#111827;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px;box-shadow:0 8px 28px rgba(0,0,0,.35);border-left:6px solid #00897b;animation:slideDown .25s ease}
+  @keyframes slideDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+  .top-notif .ic{font-size:24px;line-height:1}
+  .top-notif .txt{flex:1;cursor:pointer}
+  .top-notif .txt strong{display:block;font-size:15px;color:#5eead4}
+  .top-notif .txt span{font-size:14px;color:#f3f4f6;display:block;margin-top:2px}
+  .top-notif .close{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:18px;width:32px;height:32px;border-radius:8px;cursor:pointer;flex-shrink:0}
+  .top-notif .close:hover{background:rgba(255,255,255,.3)}
+
   @media print{.no-print{display:none!important}body{background:#fff}.app{box-shadow:none;max-width:none}}
 </style>
 </head>
 <body>
+<div id="topNotifs"></div>
+
 <div class="app">
   <header class="no-print">
     <button id="backBtn" onclick="goBack()">←</button>
@@ -68,7 +102,6 @@
     <button onclick="openAdmin()" title="Admin (PIN 0000)">⚙ Admin</button>
   </header>
   <main id="main">
-    <!-- Početni ekran je odmah u HTML-u da nikad ne bude prazan -->
     <div class="home-wrap">
       <h2 class="home-title">PJERO</h2>
       <p class="home-sub">Zakazivanje termina</p>
@@ -85,7 +118,6 @@
 const SUPABASE_URL = 'https://itoyvqqssqmeyxawvulq.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_nbUWlCIXbB48NoBRhH4ucg_PfCAmau1';
 
-// Prikaz greške na ekranu ako nešto pukne
 window.addEventListener('error', function(e){
   console.error(e.error || e.message);
   const m = document.getElementById('main');
@@ -126,6 +158,13 @@ const fmtDate = (d) => new Date(d).toLocaleDateString('bs-BA', {weekday:'long', 
 const fmtDateTime = (iso) => new Date(iso).toLocaleString('bs-BA', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
+function durLabel(min) {
+  if (min === 60) return '1 sat';
+  if (min === 90) return '1,5 h';
+  if (min === 120) return '2 h';
+  return min + ' min';
+}
+
 function toast(msg) {
   const t = $('toast');
   if (!t) return;
@@ -135,15 +174,50 @@ function toast(msg) {
   t._tid = setTimeout(() => t.classList.remove('show'), 3500);
 }
 
-function notifyDesktop(title, body) {
+/* ===== ZVUK NOTIFIKACIJE (Viber stil) ===== */
+let audioCtx = null;
+function unlockAudio() {
   try {
-    if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(title, { body });
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
     }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   } catch(e){}
+}
+document.addEventListener('click', unlockAudio, { passive: true });
+document.addEventListener('touchstart', unlockAudio, { passive: true });
+
+function playNotifSound() {
+  try {
+    unlockAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    // Trostruki prijatan chime (ding-dong-ding)
+    const notes = [
+      { f: 880, t: 0.00, d: 0.18 },  // A5
+      { f: 659.25, t: 0.16, d: 0.20 }, // E5
+      { f: 880, t: 0.36, d: 0.35 }   // A5
+    ];
+    notes.forEach(n => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.f, now + n.t);
+      gain.gain.setValueAtTime(0.0001, now + n.t);
+      gain.gain.exponentialRampToValueAtTime(0.35, now + n.t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + n.t);
+      osc.stop(now + n.t + n.d + 0.05);
+    });
+    if (navigator.vibrate) navigator.vibrate([180, 80, 180, 80, 250]);
+  } catch(e){ console.warn('sound:', e); }
 }
 
 function askNotifPermission() {
+  unlockAudio();
   try {
     if ('Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission();
@@ -151,27 +225,54 @@ function askNotifPermission() {
   } catch(e){}
 }
 
+/* ===== VIBER-STYLE NOTIFIKACIJA KOJA OSTAJE GORE ===== */
+function pushTopNotification({ title, body, onClick }) {
+  const root = $('topNotifs');
+  if (!root) return;
+  const el = document.createElement('div');
+  el.className = 'top-notif';
+  el.innerHTML = `
+    <div class="ic">🔔</div>
+    <div class="txt">
+      <strong>${esc(title)}</strong>
+      <span>${esc(body)}</span>
+    </div>
+    <button class="close" title="Zatvori">✕</button>
+  `;
+  el.querySelector('.txt').onclick = () => {
+    if (typeof onClick === 'function') onClick();
+    el.remove();
+  };
+  el.querySelector('.close').onclick = (ev) => {
+    ev.stopPropagation();
+    el.remove();
+  };
+  root.appendChild(el);
+
+  // Sistemska notifikacija (ako je dozvoljena)
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const n = new Notification(title, { body, tag: 'pjero-res' });
+      n.onclick = () => { window.focus(); if (typeof onClick === 'function') onClick(); n.close(); };
+    }
+  } catch(e){}
+}
+
+/* ===== NAVIGACIJA ===== */
 function show(view, params = {}) {
   if (state.view !== view) state.history.push({ view: state.view, params: state.params });
   state.view = view;
   state.params = params;
   render();
 }
-
 function goBack() {
   const prev = state.history.pop();
-  if (prev) {
-    state.view = prev.view;
-    state.params = prev.params;
-    render();
-  }
+  if (prev) { state.view = prev.view; state.params = prev.params; render(); }
 }
-
 function openAdmin() {
   if (state.adminAuthed) { show('admin_home'); return; }
   show('admin_pin');
 }
-
 function openModal(html) {
   $('modalRoot').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;
 }
@@ -179,7 +280,6 @@ function closeModal() { $('modalRoot').innerHTML = ''; }
 
 function render() {
   const main = $('main'), backBtn = $('backBtn'), title = $('title');
-  // Back dugme samo ako nismo na home i ako ima historije
   backBtn.style.display = (state.history.length > 0 && state.view !== 'home') ? 'inline-block' : 'none';
 
   const views = {
@@ -200,7 +300,6 @@ function render() {
   fn(main, title);
 }
 
-// ================= HOME =================
 function renderHome(main, title) {
   title.textContent = 'PJERO';
   main.innerHTML = `
@@ -213,7 +312,7 @@ function renderHome(main, title) {
   `;
 }
 
-// ================= UNESI =================
+/* ================= UNESI ================= */
 function renderEnter(main, title) {
   title.textContent = 'Unesi';
   main.innerHTML = `
@@ -278,7 +377,7 @@ async function saveNewPatient() {
   show('patient_detail', { patientId: data.id });
 }
 
-// ================= PACIJENT DETALJI =================
+/* ================= PACIJENT ================= */
 async function renderPatientDetail(main, title) {
   const id = state.params.patientId;
   title.textContent = 'Pacijent';
@@ -382,66 +481,153 @@ async function openHistoryModal(patientId) {
   `);
 }
 
-// ================= PREGLED =================
+/* ================= NOVI PREGLED (CRVENO/ZELENO + IMENA + 15 MIN) ================= */
 async function renderPreview(main, title) {
   title.textContent = 'Pregled';
   const day = state.day;
+
   main.innerHTML = `
-    <div class="row" style="margin-bottom:14px">
-      <button class="btn sec sm" style="flex:0" onclick="shiftDay(-1)">←</button>
-      <div style="text-align:center;font-weight:800;font-size:17px">${fmtDate(day)}</div>
-      <button class="btn sec sm" style="flex:0" onclick="shiftDay(1)">→</button>
+    <div class="day-bar">
+      <button class="btn sec" onclick="shiftDay(-1)">←</button>
+      <div class="day-title">${fmtDate(day)}</div>
+      <button class="btn sec" onclick="shiftDay(1)">→</button>
     </div>
-    <button class="btn" onclick="show('reservation_edit',{startAt:'${day.toISOString()}'})">➕ Nova rezervacija</button>
-    <div class="section-title">Slobodni termini</div>
-    <div id="slotList"><div class="empty">Učitavanje...</div></div>
-    <div class="section-title">Rezervacije za dan</div>
-    <div id="resList"><div class="empty">Učitavanje...</div></div>
-    <button class="btn sec no-print" onclick="window.print()">🖨️ Štampaj pregled</button>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn sec sm" style="flex:0" onclick="goToday()">Danas</button>
+      <button class="btn" style="margin:0" onclick="show('reservation_edit',{startAt:'${new Date(day.getFullYear(),day.getMonth(),day.getDate(),8,0).toISOString()}'})">➕ Nova rezervacija</button>
+    </div>
+    <div class="stats-row" id="statsRow">
+      <div class="stat-chip stat-free">🟢 Slobodno: …</div>
+      <div class="stat-chip stat-busy">🔴 Zauzeto: …</div>
+    </div>
+    <div class="section-title">Raspored dana <small style="font-weight:500;color:#64748b;font-size:13px">(klik na termin = zakazivanje / uređivanje)</small></div>
+    <div id="scheduleGrid" class="schedule-grid"><div class="empty">Učitavanje...</div></div>
+    <button class="btn sec no-print" style="margin-top:16px" onclick="window.print()">🖨️ Štampaj pregled</button>
   `;
 
   const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
   const end = new Date(start.getTime() + 24*60*60*1000);
 
-  const { data: reservations, error: rErr } = await db.from('pjero_reservations')
-    .select('*, patient:pjero_patients(first_name,last_name,phone), service:pjero_services(name)')
-    .gte('start_at', start.toISOString())
-    .lt('start_at', end.toISOString())
-    .order('start_at');
+  const [{ data: reservations, error: rErr }, { data: slots, error: sErr }, { data: settings }] = await Promise.all([
+    db.from('pjero_reservations')
+      .select('*, patient:pjero_patients(first_name,last_name,phone), service:pjero_services(name)')
+      .gte('start_at', start.toISOString())
+      .lt('start_at', end.toISOString())
+      .order('start_at'),
+    db.rpc('pjero_free_slots', { p_day: ymd(day) }),
+    db.from('pjero_settings').select().eq('key','slot_minutes')
+  ]);
 
-  const { data: slots, error: sErr } = await db.rpc('pjero_free_slots', { p_day: ymd(day) });
+  const slotMin = parseInt(settings?.[0]?.value, 10) || 30;
 
-  const slotEl = $('slotList');
-  if (sErr) slotEl.innerHTML = `<div class="err">Greška: ${esc(sErr.message)}</div>`;
-  else if (!slots || !slots.length) slotEl.innerHTML = `<div class="empty">Nema slobodnih termina (provjeri Admin → Radno vrijeme).</div>`;
-  else slotEl.innerHTML = slots.map(s => `
-    <span class="chip" onclick="show('reservation_edit',{startAt:'${new Date(s.slot_start).toISOString()}'})">${fmtTime(s.slot_start)}</span>
-  `).join('');
+  if (rErr || sErr) {
+    $('scheduleGrid').innerHTML = `<div class="err">Greška: ${esc((rErr||sErr).message)}</div>`;
+    return;
+  }
 
-  const resEl = $('resList');
-  if (rErr) resEl.innerHTML = `<div class="err">Greška: ${esc(rErr.message)}</div>`;
-  else if (!reservations || !reservations.length) resEl.innerHTML = `<div class="empty">Nema rezervacija za ovaj dan.</div>`;
-  else resEl.innerHTML = reservations.map(r => `
-    <div class="card">
-      <div class="flex-line">
-        <div>
-          <h3>${fmtTime(r.start_at)}–${fmtTime(r.end_at)} · ${esc(r.patient?.first_name||'')} ${esc(r.patient?.last_name||'')}</h3>
-          <p>${r.service ? esc(r.service.name) : ''} ${r.note ? '· ' + esc(r.note) : ''}</p>
-          <p><small>${r.patient?.phone ? '📞 ' + esc(r.patient.phone) : ''}</small></p>
+  // Spoji zauzete (rezervacije) i slobodne (slotove) u jedan hronološki raspored
+  const items = [];
+
+  (reservations || []).forEach(r => {
+    const s = new Date(r.start_at);
+    const e = new Date(r.end_at);
+    const dur = Math.max(1, Math.round((e - s) / 60000));
+    items.push({
+      type: 'busy',
+      start: s,
+      end: e,
+      dur,
+      reservation: r,
+    });
+  });
+
+  (slots || []).forEach(sl => {
+    const s = new Date(sl.slot_start);
+    const e = new Date(sl.slot_end);
+    const dur = Math.max(1, Math.round((e - s) / 60000));
+    items.push({
+      type: 'free',
+      start: s,
+      end: e,
+      dur,
+    });
+  });
+
+  items.sort((a, b) => a.start - b.start);
+
+  // Ako je zauzeta rezervacija kraća od osnovnog slota (npr. 15 min u 30 min slotu),
+  // dodaj preostali slobodan interval do sljedećeg itema (npr. 08:45–09:00).
+  const finalItems = [];
+  for (let i = 0; i < items.length; i++) {
+    const cur = items[i];
+    finalItems.push(cur);
+    if (cur.type === 'busy' && cur.dur < slotMin) {
+      const next = items[i+1];
+      const gapEnd = next ? next.start : new Date(cur.end.getTime() + (slotMin - cur.dur)*60000);
+      const gapMin = Math.round((gapEnd - cur.end) / 60000);
+      if (gapMin >= 5) {
+        finalItems.push({
+          type: 'free',
+          start: cur.end,
+          end: gapEnd,
+          dur: gapMin,
+          isGap: true
+        });
+      }
+    }
+  }
+
+  const freeCount = finalItems.filter(x => x.type === 'free').length;
+  const busyCount = finalItems.filter(x => x.type === 'busy').length;
+  $('statsRow').innerHTML = `
+    <div class="stat-chip stat-free">🟢 Slobodno: ${freeCount}</div>
+    <div class="stat-chip stat-busy">🔴 Zauzeto: ${busyCount}</div>
+  `;
+
+  const grid = $('scheduleGrid');
+  if (!finalItems.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Nema termina za ovaj dan (provjeri Admin → Radno vrijeme).</div>`;
+    return;
+  }
+
+  grid.innerHTML = finalItems.map(it => {
+    const tStart = fmtTime(it.start);
+    const tEnd = fmtTime(it.end);
+    const durCls = it.dur === 15 ? ' badge-15' : '';
+
+    if (it.type === 'busy') {
+      const r = it.reservation;
+      const name = `${r.patient?.first_name || ''} ${r.patient?.last_name || ''}`.trim() || 'Nepoznat pacijent';
+      return `
+        <div class="slot-card slot-busy" onclick="show('reservation_edit',{reservationId:'${r.id}'})">
+          <div class="slot-time">${tStart}–${tEnd} <span class="badge-dur${durCls}">${durLabel(it.dur)}</span></div>
+          <div class="slot-name">${esc(name)}</div>
+          <div class="slot-sub">
+            ${r.service ? esc(r.service.name) : ''}
+            ${r.note ? ' · ' + esc(r.note) : ''}
+            ${r.patient?.phone ? ' · 📞 ' + esc(r.patient.phone) : ''}
+          </div>
         </div>
-        <div style="display:flex;gap:6px">
-          <button class="icon-btn" onclick="show('reservation_edit',{reservationId:'${r.id}'})">✏️</button>
-          <button class="icon-btn" onclick="deleteReservation('${r.id}')">🗑️</button>
+      `;
+    } else {
+      return `
+        <div class="slot-card slot-free" onclick="show('reservation_edit',{startAt:'${it.start.toISOString()}', duration:'${it.dur}'})">
+          <div class="slot-time">${tStart}–${tEnd} <span class="badge-dur${durCls}">${durLabel(it.dur)}</span></div>
+          <div class="slot-sub">🟢 SLOBODNO — klikni</div>
         </div>
-      </div>
-    </div>
-  `).join('');
+      `;
+    }
+  }).join('');
 }
 
 function shiftDay(delta) {
   const d = new Date(state.day);
   d.setDate(d.getDate() + delta);
   state.day = d;
+  render();
+}
+function goToday() {
+  state.day = new Date();
   render();
 }
 
@@ -452,7 +638,7 @@ async function deleteReservation(id) {
   toast('Obrisano'); render();
 }
 
-// ================= REZERVACIJA FORMA =================
+/* ================= REZERVACIJA FORMA ================= */
 async function renderReservationEdit(main, title) {
   const p = state.params;
   title.textContent = p.reservationId ? 'Uredi rezervaciju' : 'Nova rezervacija';
@@ -470,7 +656,9 @@ async function renderReservationEdit(main, title) {
   }
 
   const startDate = r ? new Date(r.start_at) : (p.startAt ? new Date(p.startAt) : new Date());
-  const durationMin = r ? Math.round((new Date(r.end_at) - new Date(r.start_at)) / 60000) : 30;
+  const durationMin = r
+    ? Math.round((new Date(r.end_at) - new Date(r.start_at)) / 60000)
+    : (parseInt(p.duration, 10) || 30);
 
   main.innerHTML = `
     <label>Pacijent *</label>
@@ -545,14 +733,13 @@ async function saveReservation() {
   }
   if (error) return toast('Greška: ' + error.message);
 
-  toast('✅ Rezervacija sačuvana — svi obaviješteni');
-  notifyDesktop('Pjero — nova rezervacija', fmtDateTime(start.toISOString()));
+  toast('✅ Rezervacija sačuvana');
   state.day = start;
   state.history = state.history.filter(h => h.view !== 'reservation_edit');
   show('preview');
 }
 
-// ================= ADMIN =================
+/* ================= ADMIN ================= */
 function renderAdminPin(main, title) {
   title.textContent = 'Admin';
   main.innerHTML = `
@@ -796,30 +983,49 @@ async function renderAdminLogs(main, title) {
   `).join('') : `<div class="empty">Nema logova.</div>`;
 }
 
-// ================= REALTIME (odgođeno da ne blokira početni ekran) =================
+/* ================= REALTIME + NOTIFIKACIJE ================= */
 function initRealtime() {
   if (!db) return;
   try {
     db.channel('pjero_res_changes')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pjero_reservations' }, async (payload) => {
         const r = payload.new;
-        let text = '🔔 Nova rezervacija';
+        let patientName = 'Nepoznat pacijent';
         try {
           const { data: p } = await db.from('pjero_patients').select('first_name,last_name').eq('id', r.patient_id).single();
-          const t = new Date(r.start_at).toLocaleString('bs-BA', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
-          text = `🔔 Nova rezervacija: ${p?.first_name || ''} ${p?.last_name || ''} (${t})`;
+          if (p) patientName = `${p.first_name} ${p.last_name}`;
         } catch(e){}
-        toast(text);
-        notifyDesktop('Pjero', text);
+
+        const s = new Date(r.start_at);
+        const e = new Date(r.end_at);
+        const dur = Math.round((e - s) / 60000);
+        const timeStr = `${fmtTime(r.start_at)}–${fmtTime(r.end_at)} (${durLabel(dur)})`;
+        const notePart = r.note ? ` · ${r.note}` : '';
+
+        playNotifSound();
+        pushTopNotification({
+          title: '🔔 Nova rezervacija',
+          body: `${patientName} — ${timeStr}${notePart}`,
+          onClick: () => {
+            state.day = s;
+            show('preview');
+          }
+        });
+
+        if (state.view === 'preview') render();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pjero_reservations' }, () => {
+        if (state.view === 'preview') render();
+      })
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'pjero_reservations' }, () => {
         if (state.view === 'preview') render();
       })
       .subscribe();
   } catch(e){ console.warn('Realtime:', e); }
 }
 
-// ================= START =================
-render(); // Odmah prikaži home (iako je već u HTML-u)
-setTimeout(initRealtime, 300);
+render();
+setTimeout(initRealtime, 250);
 </script>
 </body>
 </html>
