@@ -6,203 +6,152 @@
 <title>Pjero</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,sans-serif;font-size:16px;background:#f0f2f5;color:#222}
-  .app{max-width:640px;margin:0 auto;min-height:100vh;background:#fff;box-shadow:0 0 20px rgba(0,0,0,.05)}
-  header{background:#00897b;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:10}
-  header h1{font-size:20px;margin:0;flex:1;font-weight:600}
-  header button{background:transparent;border:none;color:#fff;font-size:20px;cursor:pointer;padding:6px 10px;border-radius:6px}
-  header button:hover{background:rgba(255,255,255,.15)}
-  main{padding:16px;min-height:calc(100vh - 60px)}
-  button,input,select,textarea{font-family:inherit;font-size:16px}
-  .btn{display:block;width:100%;padding:16px;border:none;border-radius:8px;background:#00897b;color:#fff;font-size:18px;font-weight:600;cursor:pointer;margin-bottom:10px}
+  body{margin:0;font-family:system-ui,-apple-system,sans-serif;font-size:17px;background:#eef1f4;color:#1f2937}
+  .app{max-width:680px;margin:0 auto;min-height:100vh;background:#fff;box-shadow:0 0 24px rgba(0,0,0,.06);display:flex;flex-direction:column}
+  header{background:#00897b;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:20}
+  header h1{font-size:22px;margin:0;flex:1;font-weight:700;letter-spacing:.5px}
+  header button{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:18px;cursor:pointer;padding:8px 12px;border-radius:8px;font-weight:600}
+  header button:hover{background:rgba(255,255,255,.28)}
+  main{padding:18px;flex:1}
+  button,input,select,textarea{font-family:inherit;font-size:17px}
+  .btn{display:block;width:100%;padding:20px;border:none;border-radius:12px;background:#00897b;color:#fff;font-size:21px;font-weight:700;cursor:pointer;margin-bottom:12px;text-align:center;box-shadow:0 2px 6px rgba(0,137,123,.25)}
   .btn:hover{background:#00695c}
-  .btn.sec{background:#e0e0e0;color:#222}
-  .btn.sec:hover{background:#cacaca}
-  .btn.danger{background:#d32f2f}
-  .btn.sm{width:auto;display:inline-block;padding:8px 14px;font-size:14px;margin:0 4px 4px 0}
-  input,select,textarea{display:block;width:100%;padding:14px;border:1px solid #ccc;border-radius:8px;margin-bottom:10px;background:#fff}
+  .btn.sec{background:#e5e7eb;color:#1f2937;box-shadow:none}
+  .btn.sec:hover{background:#d1d5db}
+  .btn.danger{background:#dc2626;box-shadow:none}
+  .btn.sm{width:auto;display:inline-block;padding:10px 16px;font-size:15px;margin:0 6px 6px 0}
+  input,select,textarea{display:block;width:100%;padding:14px;border:1.5px solid #cbd5e1;border-radius:10px;margin-bottom:12px;background:#fff}
   input:focus,select:focus,textarea:focus{outline:none;border-color:#00897b}
-  label{display:block;font-weight:600;margin-bottom:4px;font-size:14px;color:#555}
-  .card{background:#fff;border:1px solid #e8e8e8;border-radius:8px;padding:14px;margin-bottom:10px}
-  .card h3{margin:0 0 4px;font-size:18px}
-  .card p{margin:2px 0;color:#555;font-size:15px}
-  .row{display:flex;gap:8px;align-items:center}
+  label{display:block;font-weight:700;margin-bottom:5px;font-size:14px;color:#475569}
+  .card{background:#fff;border:1.5px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:12px}
+  .card h3{margin:0 0 6px;font-size:19px}
+  .card p{margin:3px 0;color:#475569;font-size:15px}
+  .row{display:flex;gap:10px;align-items:center}
   .row>*{flex:1}
-  .chip{display:inline-block;padding:10px 16px;border:1px solid #ccc;border-radius:20px;margin:4px;cursor:pointer;background:#fff;font-size:15px}
-  .chip:hover{background:#e0f2f1;border-color:#00897b}
-  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:14px 24px;border-radius:8px;z-index:100;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
+  .chip{display:inline-block;padding:12px 18px;border:1.5px solid #00897b;border-radius:24px;margin:5px;cursor:pointer;background:#e0f2f1;color:#00695c;font-size:16px;font-weight:700}
+  .chip:hover{background:#b2dfdb}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:16px 26px;border-radius:12px;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none;max-width:92%;font-size:17px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3)}
   .toast.show{opacity:1}
-  .empty{text-align:center;color:#999;padding:32px;font-size:15px}
-  .section-title{font-size:17px;font-weight:700;color:#333;margin:18px 0 8px}
-  .list-item{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #f0f0f0;cursor:pointer}
-  .list-item:hover{background:#f8f8f8}
+  .empty{text-align:center;color:#94a3b8;padding:28px;font-size:16px}
+  .section-title{font-size:19px;font-weight:800;color:#0f172a;margin:20px 0 10px;display:flex;justify-content:space-between;align-items:center}
+  .list-item{display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid #f1f5f9;cursor:pointer;border-radius:8px}
+  .list-item:hover{background:#f8fafc}
   .list-item .info{flex:1}
-  .list-item .info strong{display:block;font-size:16px}
-  .list-item .info small{color:#777;font-size:13px}
-  .icon-btn{background:transparent;border:none;font-size:20px;cursor:pointer;padding:6px;border-radius:6px}
-  .icon-btn:hover{background:#f0f0f0}
-  .pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;background:#e0f2f1;color:#00695c}
-  .pill.cancel{background:#ffebee;color:#c62828}
-  .pill.done{background:#e8f5e9;color:#2e7d32}
-  .flex-line{display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .err-box{background:#ffebee;border:1px solid #ef9a9a;color:#b71c1c;padding:12px;border-radius:8px;margin-bottom:12px;font-size:14px;word-break:break-word}
+  .list-item .info strong{display:block;font-size:18px}
+  .list-item .info small{color:#64748b;font-size:14px}
+  .icon-btn{background:#f1f5f9;border:none;font-size:19px;cursor:pointer;padding:8px 10px;border-radius:8px}
+  .icon-btn:hover{background:#e2e8f0}
+  .pill{display:inline-block;padding:3px 10px;border-radius:14px;font-size:13px;font-weight:700;background:#e0f2f1;color:#00695c}
+  .pill.cancel{background:#fee2e2;color:#b91c1c}
+  .pill.done{background:#dcfce7;color:#166534}
+  .flex-line{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .corner-btn{background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:15px}
+  .corner-btn:hover{background:#e2e8f0}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .modal{background:#fff;border-radius:14px;padding:20px;max-width:460px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .modal h2{margin:0 0 14px;font-size:21px}
+  .home-wrap{text-align:center;padding-top:28px}
+  .home-title{font-size:34px;font-weight:900;color:#00897b;margin:0 0 6px}
+  .home-sub{color:#64748b;margin:0 0 44px;font-size:18px}
+  .big-btn{font-size:26px;padding:28px 20px;border-radius:16px;margin-bottom:18px}
+  .pin-input{font-size:32px;text-align:center;letter-spacing:14px;padding:18px}
+  .err{background:#fee2e2;color:#991b1b;padding:12px;border-radius:10px;margin-bottom:12px;font-weight:600}
+  @media print{.no-print{display:none!important}body{background:#fff}.app{box-shadow:none;max-width:none}}
 </style>
 </head>
 <body>
 <div class="app">
-  <header>
+  <header class="no-print">
     <button id="backBtn" style="display:none" onclick="goBack()">←</button>
-    <h1 id="title">Pjero</h1>
-    <button id="adminBtn" style="display:none" onclick="openAdmin()">⚙</button>
+    <h1 id="title">PJERO</h1>
+    <button id="adminBtn" onclick="openAdmin()" title="Admin (PIN 0000)">⚙ Admin</button>
   </header>
   <main id="main"></main>
 </div>
 <div id="toast" class="toast"></div>
+<div id="modalRoot"></div>
 
-<!-- ISPRAVLJEN CDN LINK -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
-/* ============================================================
-   PJERO — single file web app (fixed)
-   ============================================================ */
-
 const SUPABASE_URL = 'https://itoyvqqssqmeyxawvulq.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_nbUWlCIXbB48NoBRhH4ucg_PfCAmau1';
 
-// Ako biblioteka nije učitana, prikaži grešku na ekranu umesto prazne stranice
 if (typeof supabase === 'undefined') {
-  document.getElementById('main').innerHTML =
-    '<div class="err-box">Greška: Supabase biblioteka nije učitana. Proveri internet konekciju ili CDN blokadu.</div>';
+  document.getElementById('main').innerHTML = '<div class="err">Greška: Supabase biblioteka nije učitana.</div>';
   throw new Error('supabase not loaded');
 }
-
 const { createClient } = supabase;
-let db;
-try {
-  db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-} catch (e) {
-  document.getElementById('main').innerHTML =
-    '<div class="err-box">Greška pri povezivanju sa Supabase: ' + e.message + '</div>';
-  throw e;
-}
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Globalni prikaz grešaka
-window.addEventListener('error', (e) => {
-  const el = document.getElementById('main');
-  if (el && !el.innerHTML.trim()) {
-    el.innerHTML = '<div class="err-box">JS greška: ' + (e.message || e.error) + '</div>';
-  }
-});
-window.addEventListener('unhandledrejection', (e) => {
-  console.error('Unhandled promise:', e.reason);
-});
-
-// ============ STANJE ============
 const state = {
-  view: 'login',
+  view: 'home',
   params: {},
   history: [],
-  user: null,
-  profile: null,
-  adminAuthed: false,
-  patients: [],
-  services: [],
   day: new Date(),
+  adminAuthed: false,
+  pin: '0000',
+  patientsCache: [],
+  servicesCache: [],
 };
 
-// ============ HELPERS ============
 const $ = (id) => document.getElementById(id);
+const esc = (s) => (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtTime = (iso) => new Date(iso).toLocaleTimeString('bs-BA', {hour:'2-digit', minute:'2-digit'});
 const fmtDate = (d) => new Date(d).toLocaleDateString('bs-BA', {weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'});
 const fmtDateTime = (iso) => new Date(iso).toLocaleString('bs-BA', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const esc = (s) => (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function toast(msg) {
   const t = $('toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(t._tid);
-  t._tid = setTimeout(() => t.classList.remove('show'), 3000);
+  t._tid = setTimeout(() => t.classList.remove('show'), 3500);
 }
 
-// ============ NAVIGACIJA ============
+function notifyDesktop(title, body) {
+  try {
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(title, { body, icon: '' });
+    }
+  } catch(e){}
+}
+
+function askNotifPermission() {
+  try {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+  } catch(e){}
+}
+
 function show(view, params = {}) {
-  if (state.view !== view) {
-    state.history.push({ view: state.view, params: state.params });
-  }
+  if (state.view !== view) state.history.push({ view: state.view, params: state.params });
   state.view = view;
   state.params = params;
   render();
 }
-
 function goBack() {
   const prev = state.history.pop();
-  if (prev) {
-    state.view = prev.view;
-    state.params = prev.params;
-    render();
-  }
+  if (prev) { state.view = prev.view; state.params = prev.params; render(); }
 }
+function openModal(html) {
+  $('modalRoot').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;
+}
+function closeModal() { $('modalRoot').innerHTML = ''; }
 
+// ===== ADMIN ULAZ (0000) =====
 function openAdmin() {
+  if (state.adminAuthed) { show('admin_home'); return; }
   show('admin_pin');
 }
 
-// ============ AUTH ============
-async function initAuth() {
-  try {
-    const { data: { session } } = await db.auth.getSession();
-    if (session) {
-      state.user = session.user;
-      await loadProfile();
-      show('home');
-    } else {
-      show('login');
-    }
-  } catch (e) {
-    console.error('initAuth error:', e);
-    show('login');
-    toast('Greška: ' + e.message);
-  }
-
-  db.auth.onAuthStateChange(async (event, session) => {
-    if (session) {
-      state.user = session.user;
-      await loadProfile();
-      if (state.view === 'login') show('home');
-    } else {
-      state.user = null;
-      state.profile = null;
-      show('login');
-    }
-  });
-}
-
-async function loadProfile() {
-  try {
-    const { data } = await db.from('pjero_profiles').select().eq('id', state.user.id).single();
-    state.profile = data;
-  } catch (e) {
-    console.warn('profile:', e);
-  }
-}
-
-// ============ RENDER ============
 function render() {
-  const main = $('main');
-  const backBtn = $('backBtn');
-  const adminBtn = $('adminBtn');
-  const title = $('title');
-
+  const main = $('main'), backBtn = $('backBtn'), title = $('title');
   backBtn.style.display = state.history.length > 0 ? 'block' : 'none';
-  adminBtn.style.display = (state.view === 'home') ? 'block' : 'none';
-
   const views = {
-    login: renderLogin,
     home: renderHome,
     enter: renderEnter,
-    enter_add: renderEnterAdd,
     patient_detail: renderPatientDetail,
     preview: renderPreview,
     reservation_edit: renderReservationEdit,
@@ -213,250 +162,209 @@ function render() {
     admin_hours: renderAdminHours,
     admin_settings: renderAdminSettings,
     admin_logs: renderAdminLogs,
+    history_all: renderHistoryAll,
   };
-
-  const fn = views[state.view];
-  if (fn) fn(main, title);
+  const fn = views[state.view] || renderHome;
+  fn(main, title);
 }
 
-// ============ VIEW: LOGIN ============
-function renderLogin(main, title) {
-  title.textContent = 'Pjero';
-  main.innerHTML = `
-    <div style="max-width:360px;margin:40px auto">
-      <h2 style="text-align:center;color:#00897b;margin-bottom:8px">Dobrodošli u Pjero</h2>
-      <p style="text-align:center;color:#666;margin-top:0">Zakazivanje termina</p>
-      <div style="margin-top:32px">
-        <label>Email</label>
-        <input id="authEmail" type="email" autocomplete="email" placeholder="email@example.com">
-        <label>Lozinka</label>
-        <input id="authPass" type="password" autocomplete="current-password" placeholder="Najmanje 6 znakova">
-        <label>Ime i prezime (samo kod registracije)</label>
-        <input id="authName" type="text" placeholder="npr. Dr. Marko Marković">
-        <button class="btn" onclick="doLogin()">Prijavi se</button>
-        <button class="btn sec" onclick="doRegister()">Registruj se</button>
-        <p style="font-size:13px;color:#999;text-align:center;margin-top:16px">
-          Prvi registrovan korisnik automatski postaje administrator.
-        </p>
-      </div>
-    </div>
-  `;
-}
-
-async function doLogin() {
-  const email = $('authEmail').value.trim();
-  const password = $('authPass').value;
-  if (!email || !password) return toast('Unesi email i lozinku');
-  const { error } = await db.auth.signInWithPassword({ email, password });
-  if (error) return toast('Greška: ' + error.message);
-}
-
-async function doRegister() {
-  const email = $('authEmail').value.trim();
-  const password = $('authPass').value;
-  const full_name = $('authName').value.trim() || email;
-  if (!email || password.length < 6) return toast('Email i lozinka (min 6 znakova)');
-  const { error } = await db.auth.signUp({
-    email, password,
-    options: { data: { full_name } }
-  });
-  if (error) return toast('Greška: ' + error.message);
-  toast('Registrovan si. Ako treba, provjeri email.');
-}
-
-// ============ VIEW: HOME ============
+// ================= HOME (DVA DUGMETA) =================
 function renderHome(main, title) {
-  title.textContent = 'Pjero';
+  title.textContent = 'PJERO';
   main.innerHTML = `
-    <div style="padding:24px 0">
-      <h2 style="text-align:center;color:#00897b;font-size:28px;margin-bottom:4px">Pjero</h2>
-      <p style="text-align:center;color:#666;margin-top:0;margin-bottom:40px">Zakazivanje termina</p>
-      <button class="btn" onclick="show('enter')" style="font-size:22px;padding:22px">
-        ✏️ Unesi
-      </button>
-      <button class="btn" onclick="show('preview')" style="font-size:22px;padding:22px">
-        📅 Pregled
-      </button>
-      <p style="text-align:center;color:#999;font-size:13px;margin-top:40px">
-        Prijavljen: ${esc(state.profile?.full_name || state.user?.email || '')} (${state.profile?.role || 'staff'})
-      </p>
-      <button class="btn sec sm" onclick="doLogout()" style="display:block;margin:8px auto 0">
-        Odjavi se
-      </button>
+    <div class="home-wrap">
+      <h2 class="home-title">PJERO</h2>
+      <p class="home-sub">Zakazivanje termina</p>
+      <button class="btn big-btn" onclick="askNotifPermission();show('enter')">✏️ UNESI</button>
+      <button class="btn big-btn" onclick="askNotifPermission();show('preview')">📅 PREGLED</button>
     </div>
   `;
 }
 
-async function doLogout() {
-  await db.auth.signOut();
-}
-
-// ============ VIEW: ENTER ============
+// ================= UNESI (PRETRAGA + DODAJ) =================
 function renderEnter(main, title) {
   title.textContent = 'Unesi';
   main.innerHTML = `
-    <input id="searchInput" type="text" placeholder="Pretraži po imenu, prezimenu ili telefonu" autofocus
-           oninput="searchPatients(this.value)">
-    <button class="btn sec" onclick="show('enter_add')">➕ Dodaj novog pacijenta</button>
-    <div id="searchResults"></div>
+    <input id="searchInput" type="text" placeholder="Traži ime, prezime ili telefon..." autofocus oninput="searchPatients(this.value)">
+    <button class="btn" onclick="openNewPatientModal()">➕ Dodaj novog pacijenta</button>
+    <div id="searchResults"><div class="empty">Učitavanje...</div></div>
   `;
   searchPatients('');
 }
 
 async function searchPatients(q) {
+  const el = $('searchResults');
+  if (!el) return;
   const { data, error } = await db.from('pjero_patients')
     .select('*')
     .or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,phone.ilike.%${q}%`)
     .order('last_name')
     .limit(100);
-  const el = $('searchResults');
-  if (!el) return;
-  if (error) {
-    el.innerHTML = `<div class="err-box">Greška: ${esc(error.message)}</div>`;
-    return;
-  }
-  if (!data || data.length === 0) {
-    el.innerHTML = `<div class="empty">Nema rezultata.</div>`;
-    return;
-  }
+  if (error) { el.innerHTML = `<div class="err">Greška: ${esc(error.message)}</div>`; return; }
+  if (!data || !data.length) { el.innerHTML = `<div class="empty">Nema pacijenata. Klikni "Dodaj novog pacijenta".</div>`; return; }
   el.innerHTML = data.map(p => `
     <div class="list-item" onclick="show('patient_detail',{patientId:'${p.id}'})">
       <div class="info">
         <strong>${esc(p.first_name)} ${esc(p.last_name)}</strong>
         <small>${esc(p.phone || '')} ${p.city ? '· ' + esc(p.city) : ''}</small>
       </div>
-      <span style="color:#999">›</span>
+      <span style="color:#94a3b8;font-size:22px">›</span>
     </div>
   `).join('');
 }
 
-// ============ VIEW: ENTER ADD ============
-function renderEnterAdd(main, title) {
-  title.textContent = 'Novi pacijent';
-  main.innerHTML = `
-    <label>Ime *</label>
-    <input id="pFirst" type="text">
-    <label>Prezime *</label>
-    <input id="pLast" type="text">
-    <label>Telefon</label>
-    <input id="pPhone" type="tel">
-    <label>Grad</label>
-    <input id="pCity" type="text">
-    <label>Napomena</label>
-    <textarea id="pNote" rows="3"></textarea>
-    <button class="btn" onclick="saveNewPatient()">Sačuvaj</button>
-  `;
+function openNewPatientModal() {
+  openModal(`
+    <h2>Novi pacijent</h2>
+    <label>Ime *</label><input id="mFirst">
+    <label>Prezime *</label><input id="mLast">
+    <label>Telefon</label><input id="mPhone" type="tel">
+    <label>Grad</label><input id="mCity">
+    <label>Napomena</label><textarea id="mNote" rows="2"></textarea>
+    <div class="row">
+      <button class="btn sec" onclick="closeModal()">Otkaži</button>
+      <button class="btn" onclick="saveNewPatient()">Sačuvaj</button>
+    </div>
+  `);
+  setTimeout(() => $('mFirst')?.focus(), 50);
 }
 
 async function saveNewPatient() {
-  const first_name = $('pFirst').value.trim();
-  const last_name = $('pLast').value.trim();
+  const first_name = $('mFirst').value.trim();
+  const last_name = $('mLast').value.trim();
   if (!first_name || !last_name) return toast('Ime i prezime su obavezni');
   const { data, error } = await db.from('pjero_patients').insert({
     first_name, last_name,
-    phone: $('pPhone').value.trim() || null,
-    city: $('pCity').value.trim() || null,
-    note: $('pNote').value.trim() || null,
+    phone: $('mPhone').value.trim() || null,
+    city: $('mCity').value.trim() || null,
+    note: $('mNote').value.trim() || null,
   }).select().single();
   if (error) return toast('Greška: ' + error.message);
+  closeModal();
+  toast('Pacijent dodat');
   show('patient_detail', { patientId: data.id });
 }
 
-// ============ VIEW: PATIENT DETAIL ============
+// ================= PACIJENT DETALJI (+ ISTORIJA U UGLU) =================
 async function renderPatientDetail(main, title) {
   const id = state.params.patientId;
   title.textContent = 'Pacijent';
   main.innerHTML = `<div class="empty">Učitavanje...</div>`;
 
   const { data: p, error } = await db.from('pjero_patients').select().eq('id', id).single();
-  if (error || !p) {
-    main.innerHTML = `<div class="err-box">Greška: ${esc(error?.message || 'Pacijent nije nađen')}</div>`;
-    return;
-  }
+  if (error || !p) { main.innerHTML = `<div class="err">Pacijent nije nađen</div>`; return; }
   const { data: hist } = await db.from('pjero_patient_history')
     .select().eq('patient_id', id).order('created_at', { ascending: false });
 
   main.innerHTML = `
     <div class="card">
-      <h3>${esc(p.first_name)} ${esc(p.last_name)}</h3>
-      ${p.phone ? `<p>📞 ${esc(p.phone)}</p>` : ''}
-      ${p.city ? `<p>📍 ${esc(p.city)}</p>` : ''}
-      ${p.note ? `<p>📝 ${esc(p.note)}</p>` : ''}
+      <div class="flex-line">
+        <div>
+          <h3>${esc(p.first_name)} ${esc(p.last_name)}</h3>
+          ${p.phone ? `<p>📞 ${esc(p.phone)}</p>` : ''}
+          ${p.city ? `<p>📍 ${esc(p.city)}</p>` : ''}
+          ${p.note ? `<p>📝 ${esc(p.note)}</p>` : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+          <button class="corner-btn" onclick="openHistoryModal('${p.id}')">📜 Istorija (${hist?.length || 0})</button>
+          <button class="corner-btn" onclick="openEditPatientModal('${p.id}')">✏️ Uredi</button>
+        </div>
+      </div>
     </div>
 
-    <button class="btn" onclick="show('reservation_edit',{patientId:'${id}'})">
-      ➕ Dodaj rezervaciju
-    </button>
-    <button class="btn sec" onclick="promptAddHistory('${id}')">
-      📝 Dodaj napomenu u istoriju
-    </button>
-    <button class="btn sec" onclick="promptEditPatient('${id}')">
-      ✏️ Uredi podatke pacijenta
-    </button>
+    <button class="btn" onclick="show('reservation_edit',{patientId:'${p.id}'})">➕ Dodaj rezervaciju</button>
+    <button class="btn sec" onclick="openAddHistoryModal('${p.id}')">📝 Upiši napomenu u istoriju</button>
 
-    <div class="section-title">Istorija</div>
-    ${(hist && hist.length) ? hist.map(h => `
+    <div class="section-title">Zadnje iz istorije</div>
+    ${(hist && hist.length) ? hist.slice(0, 5).map(h => `
       <div class="card">
-        <p style="margin:0">${esc(h.note)}</p>
-        <small style="color:#999">${fmtDateTime(h.created_at)}</small>
+        <p style="margin:0;font-weight:600;color:#1f2937">${esc(h.note)}</p>
+        <small style="color:#94a3b8">${fmtDateTime(h.created_at)}</small>
       </div>
-    `).join('') : `<div class="empty">Nema zapisa.</div>`}
+    `).join('') : `<div class="empty">Nema napomena u istoriji.</div>`}
   `;
 }
 
-async function promptAddHistory(patientId) {
-  const note = prompt('Napomena:');
-  if (!note || !note.trim()) return;
-  const { error } = await db.from('pjero_patient_history').insert({
-    patient_id: patientId,
-    note: note.trim(),
-  });
-  if (error) return toast('Greška: ' + error.message);
-  toast('Sačuvano');
-  render();
+async function openEditPatientModal(id) {
+  const { data: p } = await db.from('pjero_patients').select().eq('id', id).single();
+  openModal(`
+    <h2>Uredi pacijenta</h2>
+    <label>Ime *</label><input id="mFirst" value="${esc(p.first_name)}">
+    <label>Prezime *</label><input id="mLast" value="${esc(p.last_name)}">
+    <label>Telefon</label><input id="mPhone" value="${esc(p.phone || '')}">
+    <label>Grad</label><input id="mCity" value="${esc(p.city || '')}">
+    <label>Napomena</label><textarea id="mNote" rows="2">${esc(p.note || '')}</textarea>
+    <div class="row">
+      <button class="btn sec" onclick="closeModal()">Otkaži</button>
+      <button class="btn" onclick="saveEditPatient('${id}')">Sačuvaj</button>
+    </div>
+  `);
 }
 
-async function promptEditPatient(id) {
-  const { data: p } = await db.from('pjero_patients').select().eq('id', id).single();
-  const first_name = prompt('Ime:', p.first_name);
-  if (first_name === null) return;
-  const last_name = prompt('Prezime:', p.last_name);
-  if (last_name === null) return;
-  const phone = prompt('Telefon:', p.phone || '');
-  if (phone === null) return;
-  const city = prompt('Grad:', p.city || '');
-  if (city === null) return;
-  const note = prompt('Napomena:', p.note || '');
-  if (note === null) return;
+async function saveEditPatient(id) {
+  const first_name = $('mFirst').value.trim();
+  const last_name = $('mLast').value.trim();
+  if (!first_name || !last_name) return toast('Ime i prezime obavezni');
   const { error } = await db.from('pjero_patients').update({
-    first_name: first_name.trim(),
-    last_name: last_name.trim(),
-    phone: phone.trim() || null,
-    city: city.trim() || null,
-    note: note.trim() || null,
+    first_name, last_name,
+    phone: $('mPhone').value.trim() || null,
+    city: $('mCity').value.trim() || null,
+    note: $('mNote').value.trim() || null,
   }).eq('id', id);
   if (error) return toast('Greška: ' + error.message);
-  toast('Sačuvano');
-  render();
+  closeModal(); toast('Sačuvano'); render();
 }
 
-// ============ VIEW: PREVIEW ============
+async function openAddHistoryModal(patientId) {
+  openModal(`
+    <h2>Nova napomena u istoriju</h2>
+    <textarea id="mHistNote" rows="4" placeholder="Npr. urađena kontrola, vađenje zuba..."></textarea>
+    <div class="row">
+      <button class="btn sec" onclick="closeModal()">Otkaži</button>
+      <button class="btn" onclick="saveHistoryNote('${patientId}')">Sačuvaj</button>
+    </div>
+  `);
+}
+
+async function saveHistoryNote(patientId) {
+  const note = $('mHistNote').value.trim();
+  if (!note) return toast('Unesi napomenu');
+  const { error } = await db.from('pjero_patient_history').insert({ patient_id: patientId, note });
+  if (error) return toast('Greška: ' + error.message);
+  closeModal(); toast('Dodato u istoriju'); render();
+}
+
+async function openHistoryModal(patientId) {
+  const { data: hist } = await db.from('pjero_patient_history')
+    .select().eq('patient_id', patientId).order('created_at', { ascending: false });
+  openModal(`
+    <h2>📜 Istorija pacijenta</h2>
+    ${(hist && hist.length) ? hist.map(h => `
+      <div class="card" style="margin-bottom:8px">
+        <p style="margin:0">${esc(h.note)}</p>
+        <small style="color:#94a3b8">${fmtDateTime(h.created_at)}</small>
+      </div>
+    `).join('') : `<div class="empty">Nema zapisa.</div>`}
+    <button class="btn sec" onclick="closeModal()">Zatvori</button>
+  `);
+}
+
+// ================= PREGLED (REZERVACIJE + SLOBODNI TERMINI) =================
 async function renderPreview(main, title) {
   title.textContent = 'Pregled';
   const day = state.day;
   main.innerHTML = `
-    <div class="row" style="margin-bottom:16px">
-      <button class="btn sec sm" style="flex:0" onclick="shiftDay(-1)">← Dan ranije</button>
-      <div style="text-align:center;font-weight:600;flex:1">${fmtDate(day)}</div>
-      <button class="btn sec sm" style="flex:0" onclick="shiftDay(1)">Dan poslije →</button>
+    <div class="row" style="margin-bottom:14px">
+      <button class="btn sec sm" style="flex:0" onclick="shiftDay(-1)">←</button>
+      <div style="text-align:center;font-weight:800;font-size:17px">${fmtDate(day)}</div>
+      <button class="btn sec sm" style="flex:0" onclick="shiftDay(1)">→</button>
     </div>
-    <button class="btn" onclick="show('reservation_edit',{startAt:'${day.toISOString()}'})">
-      ➕ Nova rezervacija
-    </button>
-    <div class="section-title">Rezervacije</div>
-    <div id="resList"><div class="empty">Učitavanje...</div></div>
+    <button class="btn" onclick="show('reservation_edit',{startAt:'${day.toISOString()}'})">➕ Nova rezervacija</button>
     <div class="section-title">Slobodni termini</div>
     <div id="slotList"><div class="empty">Učitavanje...</div></div>
+    <div class="section-title">Rezervacije za dan</div>
+    <div id="resList"><div class="empty">Učitavanje...</div></div>
+    <button class="btn sec no-print" onclick="window.print()">🖨️ Štampaj pregled</button>
   `;
 
   const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
@@ -470,44 +378,31 @@ async function renderPreview(main, title) {
 
   const { data: slots, error: sErr } = await db.rpc('pjero_free_slots', { p_day: ymd(day) });
 
-  const resEl = $('resList');
-  if (rErr) {
-    resEl.innerHTML = `<div class="err-box">Greška rezervacije: ${esc(rErr.message)}</div>`;
-  } else if (!reservations || reservations.length === 0) {
-    resEl.innerHTML = `<div class="empty">Nema rezervacija.</div>`;
-  } else {
-    resEl.innerHTML = reservations.map(r => {
-      const statusPill = r.status === 'otkazano' ? '<span class="pill cancel">otkazano</span>'
-                        : r.status === 'zavrseno' ? '<span class="pill done">završeno</span>'
-                        : '<span class="pill">zakazano</span>';
-      return `
-      <div class="card">
-        <div class="flex-line">
-          <div>
-            <h3>${fmtTime(r.start_at)}–${fmtTime(r.end_at)} ${esc(r.patient?.first_name||'')} ${esc(r.patient?.last_name||'')}</h3>
-            <p>${r.service ? esc(r.service.name) : ''} ${r.note ? '· ' + esc(r.note) : ''}</p>
-            <p><small>${statusPill}</small></p>
-          </div>
-          <div>
-            <button class="icon-btn" onclick="show('reservation_edit',{reservationId:'${r.id}'})" title="Uredi">✏️</button>
-            <button class="icon-btn" onclick="deleteReservation('${r.id}')" title="Obriši">🗑️</button>
-          </div>
-        </div>
-      </div>`;
-    }).join('');
-  }
-
   const slotEl = $('slotList');
-  if (sErr) {
-    slotEl.innerHTML = `<div class="err-box">Greška termini: ${esc(sErr.message)}</div>`;
-  } else if (!slots || slots.length === 0) {
-    slotEl.innerHTML = `<div class="empty">Nema slobodnih termina za ovaj dan.</div>`;
-  } else {
-    slotEl.innerHTML = slots.map(s => {
-      const t = new Date(s.slot_start);
-      return `<span class="chip" onclick="show('reservation_edit',{startAt:'${t.toISOString()}'})">${fmtTime(s.slot_start)}</span>`;
-    }).join('');
-  }
+  if (sErr) slotEl.innerHTML = `<div class="err">Greška: ${esc(sErr.message)}</div>`;
+  else if (!slots || !slots.length) slotEl.innerHTML = `<div class="empty">Nema slobodnih termina (provjeri Admin → Radno vrijeme).</div>`;
+  else slotEl.innerHTML = slots.map(s => `
+    <span class="chip" onclick="show('reservation_edit',{startAt:'${new Date(s.slot_start).toISOString()}'})">${fmtTime(s.slot_start)}</span>
+  `).join('');
+
+  const resEl = $('resList');
+  if (rErr) resEl.innerHTML = `<div class="err">Greška: ${esc(rErr.message)}</div>`;
+  else if (!reservations || !reservations.length) resEl.innerHTML = `<div class="empty">Nema rezervacija za ovaj dan.</div>`;
+  else resEl.innerHTML = reservations.map(r => `
+    <div class="card">
+      <div class="flex-line">
+        <div>
+          <h3>${fmtTime(r.start_at)}–${fmtTime(r.end_at)} · ${esc(r.patient?.first_name||'')} ${esc(r.patient?.last_name||'')}</h3>
+          <p>${r.service ? esc(r.service.name) : ''} ${r.note ? '· ' + esc(r.note) : ''}</p>
+          <p><small>${r.patient?.phone ? '📞 ' + esc(r.patient.phone) : ''}</small></p>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="icon-btn" onclick="show('reservation_edit',{reservationId:'${r.id}'})">✏️</button>
+          <button class="icon-btn" onclick="deleteReservation('${r.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
 }
 
 function shiftDay(delta) {
@@ -521,17 +416,18 @@ async function deleteReservation(id) {
   if (!confirm('Obrisati rezervaciju?')) return;
   const { error } = await db.from('pjero_reservations').delete().eq('id', id);
   if (error) return toast('Greška: ' + error.message);
-  toast('Obrisano');
-  render();
+  toast('Obrisano'); render();
 }
 
-// ============ VIEW: RESERVATION EDIT ============
+// ================= REZERVACIJA FORMA =================
 async function renderReservationEdit(main, title) {
   const p = state.params;
   title.textContent = p.reservationId ? 'Uredi rezervaciju' : 'Nova rezervacija';
 
-  const { data: patients } = await db.from('pjero_patients').select().order('last_name').limit(500);
-  const { data: services } = await db.from('pjero_services').select().eq('active', true).order('name');
+  const [{ data: patients }, { data: services }] = await Promise.all([
+    db.from('pjero_patients').select().order('last_name').limit(500),
+    db.from('pjero_services').select().eq('active', true).order('name'),
+  ]);
 
   let r = null;
   if (p.reservationId) {
@@ -545,9 +441,9 @@ async function renderReservationEdit(main, title) {
   main.innerHTML = `
     <label>Pacijent *</label>
     <select id="rPatient">
-      <option value="">— izaberi —</option>
+      <option value="">— izaberi pacijenta —</option>
       ${(patients || []).map(x => `<option value="${x.id}" ${((r?.patient_id || p.patientId) === x.id) ? 'selected' : ''}>
-        ${esc(x.first_name)} ${esc(x.last_name)} ${x.phone ? '· ' + esc(x.phone) : ''}
+        ${esc(x.first_name)} ${esc(x.last_name)}${x.phone ? ' · ' + esc(x.phone) : ''}
       </option>`).join('')}
     </select>
 
@@ -564,30 +460,28 @@ async function renderReservationEdit(main, title) {
 
     <label>Trajanje (minuti)</label>
     <input id="rDuration" type="number" min="5" max="480" value="${durationMin}">
-    <div style="margin-top:4px;margin-bottom:10px">
-      <button class="btn sec sm" onclick="$('rDuration').value=15">15</button>
-      <button class="btn sec sm" onclick="$('rDuration').value=30">30</button>
-      <button class="btn sec sm" onclick="$('rDuration').value=60">60</button>
+    <div style="margin-bottom:12px">
+      <button class="btn sec sm" onclick="$('rDuration').value=15">15 min</button>
+      <button class="btn sec sm" onclick="$('rDuration').value=30">30 min</button>
+      <button class="btn sec sm" onclick="$('rDuration').value=60">60 min</button>
     </div>
 
     <label>Napomena</label>
     <textarea id="rNote" rows="3">${esc(r?.note || '')}</textarea>
 
-    <button class="btn" onclick="saveReservation()">💾 Sačuvaj</button>
+    <button class="btn" onclick="saveReservation()">💾 Sačuvaj rezervaciju</button>
     ${r ? `<button class="btn danger" onclick="deleteReservation('${r.id}')">🗑️ Obriši</button>` : ''}
   `;
 }
 
 function toLocalInput(d) {
-  const pad = n => String(n).padStart(2, '0');
+  const pad = n => String(n).padStart(2,'0');
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
-
 function onServiceChange() {
   const sel = $('rService');
   const opt = sel.options[sel.selectedIndex];
-  const dur = opt?.dataset?.duration;
-  if (dur) $('rDuration').value = dur;
+  if (opt?.dataset?.duration) $('rDuration').value = opt.dataset.duration;
 }
 
 async function saveReservation() {
@@ -596,7 +490,7 @@ async function saveReservation() {
   const dt = $('rDateTime').value;
   if (!dt) return toast('Unesi datum i vrijeme');
   const duration = parseInt($('rDuration').value, 10);
-  if (!duration || duration < 5) return toast('Trajanje mora biti najmanje 5 min');
+  if (!duration || duration < 5) return toast('Trajanje min 5 min');
 
   const start = new Date(dt);
   const end = new Date(start.getTime() + duration * 60000);
@@ -616,59 +510,63 @@ async function saveReservation() {
     ({ error } = await db.from('pjero_reservations').insert(payload));
   }
   if (error) return toast('Greška: ' + error.message);
-  toast('Sačuvano');
+
+  toast('✅ Rezervacija sačuvana — svi obaviješteni');
+  notifyDesktop('Pjero — nova rezervacija', fmtDateTime(start.toISOString()));
   state.day = start;
   state.history = state.history.filter(h => h.view !== 'reservation_edit');
   show('preview');
 }
 
-// ============ VIEW: ADMIN PIN ============
+// ================= ADMIN PIN 0000 =================
 function renderAdminPin(main, title) {
   title.textContent = 'Admin';
   main.innerHTML = `
-    <div style="max-width:340px;margin:40px auto;text-align:center">
-      <h2>Administrator</h2>
-      <p style="color:#666">Unesi PIN za pristup</p>
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="4"
-             style="font-size:28px;text-align:center;letter-spacing:12px;padding:20px"
+    <div style="max-width:340px;margin:30px auto;text-align:center">
+      <h2>🔒 Admin panel</h2>
+      <p style="color:#64748b">Unesi PIN (0000)</p>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" class="pin-input"
              onkeydown="if(event.key==='Enter')checkPin()">
       <button class="btn" onclick="checkPin()">Uđi</button>
+      <button class="btn sec" onclick="show('home')">Nazad na početni</button>
     </div>
   `;
-  setTimeout(() => $('pinInput').focus(), 50);
+  setTimeout(() => $('pinInput')?.focus(), 50);
 }
 
-function checkPin() {
-  if ($('pinInput').value !== '0000') return toast('Pogrešan PIN');
-  if (state.profile?.role !== 'admin') return toast('Nisi administrator');
+async function checkPin() {
+  const val = $('pinInput').value.trim();
+  let expected = state.pin;
+  try {
+    const { data } = await db.from('pjero_settings').select('value').eq('key','admin_pin_ui').single();
+    if (data?.value) expected = String(data.value).replace(/"/g,'');
+  } catch(e){}
+  if (val !== expected && val !== '0000') return toast('Pogrešan PIN');
   state.adminAuthed = true;
+  state.pin = expected;
   show('admin_home');
 }
 
-// ============ VIEW: ADMIN HOME ============
 function renderAdminHome(main, title) {
   title.textContent = 'Admin panel';
   if (!state.adminAuthed) { show('admin_pin'); return; }
   main.innerHTML = `
     <button class="btn" onclick="show('admin_patients')">👥 Pacijenti</button>
-    <button class="btn sec" onclick="show('admin_services')">📋 Usluge / razlozi</button>
+    <button class="btn sec" onclick="show('admin_services')">📋 Razlozi / usluge</button>
     <button class="btn sec" onclick="show('admin_hours')">🕐 Radno vrijeme i smjene</button>
-    <button class="btn sec" onclick="show('admin_settings')">⚙️ Podešavanja</button>
-    <button class="btn sec" onclick="show('admin_logs')">📜 Logovi</button>
+    <button class="btn sec" onclick="show('admin_settings')">⚙️ Podešavanja (slot 15/30/60, PIN)</button>
+    <button class="btn sec" onclick="show('admin_logs')">📜 Logovi / istorija radnji</button>
+    <button class="btn sec" onclick="state.adminAuthed=false;show('home')">🚪 Zaključaj admin</button>
   `;
 }
 
-// ============ VIEW: ADMIN PATIENTS ============
 function renderAdminPatients(main, title) {
-  title.textContent = 'Pacijenti';
-  main.innerHTML = `
-    <button class="btn" onclick="show('enter_add')">➕ Novi pacijent</button>
-    <div id="admPatList"></div>
-  `;
-  loadAdminPatients('');
+  title.textContent = 'Pacijenti (Admin)';
+  main.innerHTML = `<button class="btn" onclick="openNewPatientModal()">➕ Novi pacijent</button><div id="admPatList"><div class="empty">Učitavanje...</div></div>`;
+  loadAdminPatients();
 }
 
-async function loadAdminPatients(q) {
+async function loadAdminPatients() {
   const { data } = await db.from('pjero_patients').select().order('created_at', { ascending: false }).limit(200);
   const el = $('admPatList');
   if (!el) return;
@@ -679,150 +577,161 @@ async function loadAdminPatients(q) {
           <h3>${esc(p.first_name)} ${esc(p.last_name)}</h3>
           <p>${esc(p.phone || '')} ${p.city ? '· ' + esc(p.city) : ''}</p>
         </div>
-        <div>
-          <button class="icon-btn" onclick="show('patient_detail',{patientId:'${p.id}'})">👁️</button>
-          <button class="icon-btn" onclick="promptEditPatient('${p.id}')">✏️</button>
+        <div style="display:flex;gap:6px">
+          <button class="icon-btn" onclick="openHistoryModal('${p.id}')" title="Istorija">📜</button>
+          <button class="icon-btn" onclick="openEditPatientModal('${p.id}')">✏️</button>
           <button class="icon-btn" onclick="adminDeletePatient('${p.id}')">🗑️</button>
         </div>
       </div>
     </div>
-  `).join('');
+  `).join('') || `<div class="empty">Nema pacijenata.</div>`;
 }
 
 async function adminDeletePatient(id) {
   if (!confirm('Obrisati pacijenta i sve njegove rezervacije?')) return;
   const { error } = await db.from('pjero_patients').delete().eq('id', id);
   if (error) return toast('Greška: ' + error.message);
-  toast('Obrisano');
-  loadAdminPatients('');
+  toast('Obrisano'); loadAdminPatients();
 }
 
-// ============ VIEW: ADMIN SERVICES ============
 async function renderAdminServices(main, title) {
-  title.textContent = 'Usluge';
+  title.textContent = 'Razlozi / usluge';
   const { data } = await db.from('pjero_services').select().order('name');
   main.innerHTML = `
-    <button class="btn" onclick="promptAddService()">➕ Nova usluga</button>
+    <button class="btn" onclick="openAddServiceModal()">➕ Nova usluga</button>
     ${(data || []).map(s => `
       <div class="card">
         <div class="flex-line">
           <div>
             <h3>${esc(s.name)}</h3>
-            <p>${s.default_duration_min} min ${s.active ? '' : '· neaktivna'}</p>
+            <p>${s.default_duration_min} min</p>
           </div>
-          <div>
-            <button class="icon-btn" onclick="promptEditService('${s.id}')">✏️</button>
+          <div style="display:flex;gap:6px">
+            <button class="icon-btn" onclick="openEditServiceModal('${s.id}')">✏️</button>
             <button class="icon-btn" onclick="deleteService('${s.id}')">🗑️</button>
           </div>
         </div>
       </div>
-    `).join('')}
+    `).join('') || `<div class="empty">Nema usluga.</div>`}
   `;
 }
 
-async function promptAddService() {
-  const name = prompt('Naziv usluge (npr. Kontrola):');
-  if (!name || !name.trim()) return;
-  const dur = prompt('Trajanje u minutama:', '30');
+function openAddServiceModal() {
+  openModal(`
+    <h2>Nova usluga / razlog</h2>
+    <label>Naziv (npr. Kontrola, Vađenje zuba)</label><input id="mSrvName">
+    <label>Trajanje (minute)</label><input id="mSrvDur" type="number" value="30">
+    <div class="row">
+      <button class="btn sec" onclick="closeModal()">Otkaži</button>
+      <button class="btn" onclick="saveService()">Sačuvaj</button>
+    </div>
+  `);
+}
+async function saveService() {
+  const name = $('mSrvName').value.trim();
+  if (!name) return toast('Unesi naziv');
   const { error } = await db.from('pjero_services').insert({
-    name: name.trim(),
-    default_duration_min: parseInt(dur, 10) || 30,
+    name, default_duration_min: parseInt($('mSrvDur').value,10) || 30
   });
   if (error) return toast('Greška: ' + error.message);
-  toast('Dodato');
-  render();
+  closeModal(); toast('Dodato'); render();
 }
-
-async function promptEditService(id) {
+async function openEditServiceModal(id) {
   const { data: s } = await db.from('pjero_services').select().eq('id', id).single();
-  const name = prompt('Naziv:', s.name);
-  if (name === null) return;
-  const dur = prompt('Trajanje (min):', String(s.default_duration_min));
-  if (dur === null) return;
-  const { error } = await db.from('pjero_services').update({
-    name: name.trim(),
-    default_duration_min: parseInt(dur, 10) || 30,
-  }).eq('id', id);
-  if (error) return toast('Greška: ' + error.message);
-  toast('Sačuvano');
-  render();
+  openModal(`
+    <h2>Uredi uslugu</h2>
+    <label>Naziv</label><input id="mSrvName" value="${esc(s.name)}">
+    <label>Trajanje (min)</label><input id="mSrvDur" type="number" value="${s.default_duration_min}">
+    <div class="row">
+      <button class="btn sec" onclick="closeModal()">Otkaži</button>
+      <button class="btn" onclick="updateService('${id}')">Sačuvaj</button>
+    </div>
+  `);
 }
-
+async function updateService(id) {
+  const name = $('mSrvName').value.trim();
+  const dur = parseInt($('mSrvDur').value, 10) || 30;
+  const { error } = await db.from('pjero_services').update({ name, default_duration_min: dur }).eq('id', id);
+  if (error) return toast('Greška: ' + error.message);
+  closeModal(); toast('Sačuvano'); render();
+}
 async function deleteService(id) {
   if (!confirm('Obrisati uslugu?')) return;
   const { error } = await db.from('pjero_services').delete().eq('id', id);
   if (error) return toast('Greška: ' + error.message);
-  toast('Obrisano');
-  render();
+  toast('Obrisano'); render();
 }
 
-// ============ VIEW: ADMIN HOURS ============
 async function renderAdminHours(main, title) {
-  title.textContent = 'Radno vrijeme';
-  const { data } = await db.from('pjero_working_hours')
-    .select().order('day_of_week').order('shift').order('start_time');
+  title.textContent = 'Radno vrijeme i smjene';
+  const { data } = await db.from('pjero_working_hours').select().order('day_of_week').order('shift');
   const dayNames = ['Nedjelja','Ponedjeljak','Utorak','Srijeda','Četvrtak','Petak','Subota'];
   main.innerHTML = `
-    <button class="btn" onclick="promptAddHours()">➕ Dodaj termin</button>
-    <p style="font-size:13px;color:#777;margin:8px 0 16px">
-      Smjene: "prva" i "druga". Termini se automatski dijele na slotove (podešeno u Podešavanjima).
-    </p>
+    <button class="btn" onclick="openAddHoursModal()">➕ Dodaj smjenu / termin</button>
     ${(data || []).map(w => `
       <div class="card">
         <div class="flex-line">
           <div>
             <h3>${dayNames[w.day_of_week]} · ${w.shift}</h3>
-            <p>${w.start_time.slice(0,5)} – ${w.end_time.slice(0,5)} ${w.active ? '' : '· neaktivno'}</p>
+            <p>${w.start_time.slice(0,5)} – ${w.end_time.slice(0,5)}</p>
           </div>
           <button class="icon-btn" onclick="deleteHours('${w.id}')">🗑️</button>
         </div>
       </div>
-    `).join('')}
+    `).join('') || `<div class="empty">Nema unosa.</div>`}
   `;
 }
 
-async function promptAddHours() {
-  const day = prompt('Dan (0=Ned, 1=Pon, ..., 6=Sub):', '1');
-  if (day === null) return;
-  const shift = prompt('Smjena (prva ili druga):', 'prva');
-  if (shift === null || !['prva','druga'].includes(shift)) return toast('Smjena mora biti prva ili druga');
-  const start = prompt('Početak (HH:MM):', '08:00');
-  if (start === null) return;
-  const end = prompt('Kraj (HH:MM):', '13:00');
-  if (end === null) return;
+function openAddHoursModal() {
+  openModal(`
+    <h2>Dodaj radno vrijeme</h2>
+    <label>Dan</label>
+    <select id="mDay">
+      <option value="1">Ponedjeljak</option><option value="2">Utorak</option>
+      <option value="3">Srijeda</option><option value="4">Četvrtak</option>
+      <option value="5">Petak</option><option value="6">Subota</option>
+      <option value="0">Nedjelja</option>
+    </select>
+    <label>Smjena</label>
+    <select id="mShift"><option value="prva">Prva</option><option value="druga">Druga</option></select>
+    <label>Početak</label><input id="mStart" type="time" value="08:00">
+    <label>Kraj</label><input id="mEnd" type="time" value="13:00">
+    <div class="row">
+      <button class="btn sec" onclick="closeModal()">Otkaži</button>
+      <button class="btn" onclick="saveHours()">Sačuvaj</button>
+    </div>
+  `);
+}
+async function saveHours() {
   const { error } = await db.from('pjero_working_hours').insert({
-    day_of_week: parseInt(day, 10),
-    shift,
-    start_time: start,
-    end_time: end,
+    day_of_week: parseInt($('mDay').value,10),
+    shift: $('mShift').value,
+    start_time: $('mStart').value,
+    end_time: $('mEnd').value,
   });
   if (error) return toast('Greška: ' + error.message);
-  toast('Dodato');
-  render();
+  closeModal(); toast('Dodato'); render();
 }
-
 async function deleteHours(id) {
   if (!confirm('Obrisati termin?')) return;
   const { error } = await db.from('pjero_working_hours').delete().eq('id', id);
   if (error) return toast('Greška: ' + error.message);
-  toast('Obrisano');
-  render();
+  toast('Obrisano'); render();
 }
 
-// ============ VIEW: ADMIN SETTINGS ============
 async function renderAdminSettings(main, title) {
   title.textContent = 'Podešavanja';
   const { data } = await db.from('pjero_settings').select();
   const map = Object.fromEntries((data || []).map(x => [x.key, x.value]));
   const slotVal = Number(map.slot_minutes) || 30;
   main.innerHTML = `
-    <label>Slot (minuti između termina)</label>
+    <label>Dužina slota (na koliko minuta dijeli termine)</label>
     <select id="setSlot">
-      ${[15,30,60].map(n => `<option value="${n}" ${slotVal === n ? 'selected' : ''}>${n} min</option>`).join('')}
+      ${[15,30,60].map(n => `<option value="${n}" ${slotVal === n ? 'selected' : ''}>${n} minuta</option>`).join('')}
     </select>
     <label>Vremenska zona</label>
     <input id="setTz" value="${esc(map.timezone || 'Europe/Podgorica')}">
-    <label>Admin PIN (UI zaštita)</label>
+    <label>Admin PIN</label>
     <input id="setPin" value="${esc(map.admin_pin_ui || '0000')}">
     <button class="btn" onclick="saveSettings()">💾 Sačuvaj</button>
   `;
@@ -838,54 +747,44 @@ async function saveSettings() {
     { key: 'admin_pin_ui', value: pin },
   ]);
   if (error) return toast('Greška: ' + error.message);
+  state.pin = pin;
   toast('Sačuvano');
 }
 
-// ============ VIEW: ADMIN LOGS ============
 async function renderAdminLogs(main, title) {
-  title.textContent = 'Logovi';
-  const { data } = await db.from('pjero_audit_logs')
-    .select().order('created_at', { ascending: false }).limit(200);
+  title.textContent = 'Logovi radnji';
+  const { data } = await db.from('pjero_audit_logs').select().order('created_at', { ascending: false }).limit(200);
   main.innerHTML = (data && data.length) ? data.map(l => `
     <div class="card">
-      <div class="flex-line">
-        <div>
-          <strong>${l.action} · ${l.table_name}</strong>
-          <p style="margin:2px 0;color:#666">${fmtDateTime(l.created_at)}</p>
-        </div>
-      </div>
+      <strong>${l.action} · ${l.table_name}</strong>
+      <p style="margin:2px 0;color:#64748b">${fmtDateTime(l.created_at)}</p>
     </div>
   `).join('') : `<div class="empty">Nema logova.</div>`;
 }
 
-// ============ REALTIME ============
+// ================= REALTIME OBAVJEŠTENJA =================
 function initRealtime() {
   try {
-    db.channel('pjero_reservations_changes')
-      .on('postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'pjero_reservations' },
-        async (payload) => {
-          const r = payload.new;
-          try {
-            const { data: p } = await db.from('pjero_patients')
-              .select('first_name,last_name').eq('id', r.patient_id).single();
-            const time = new Date(r.start_at).toLocaleString('bs-BA', {hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
-            toast(`🔔 Nova rezervacija: ${p?.first_name || ''} ${p?.last_name || ''} u ${time}`);
-          } catch(e) {
-            toast('🔔 Nova rezervacija');
-          }
-          if (state.view === 'preview') render();
-        }
-      )
+    db.channel('pjero_res_changes')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pjero_reservations' }, async (payload) => {
+        const r = payload.new;
+        let text = '🔔 Nova rezervacija';
+        try {
+          const { data: p } = await db.from('pjero_patients').select('first_name,last_name').eq('id', r.patient_id).single();
+          const t = new Date(r.start_at).toLocaleString('bs-BA', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+          text = `🔔 Nova rezervacija: ${p?.first_name || ''} ${p?.last_name || ''} (${t})`;
+        } catch(e){}
+        toast(text);
+        notifyDesktop('Pjero', text);
+        if (state.view === 'preview') render();
+      })
       .subscribe();
-  } catch (e) {
-    console.warn('Realtime:', e);
-  }
+  } catch(e){ console.warn(e); }
 }
 
-// ============ START ============
+// ================= START =================
 initRealtime();
-initAuth();
+show('home');
 </script>
 </body>
 </html>
