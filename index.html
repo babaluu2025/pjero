@@ -12,6 +12,7 @@
   header h1{font-size:22px;margin:0;flex:1;font-weight:700;letter-spacing:.5px}
   header button{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:18px;cursor:pointer;padding:8px 12px;border-radius:8px;font-weight:600}
   header button:hover{background:rgba(255,255,255,.28)}
+  #backBtn{display:none} /* strogo sakriveno dok nije potrebno */
   main{padding:18px;flex:1}
   button,input,select,textarea{font-family:inherit;font-size:17px}
   .btn{display:block;width:100%;padding:20px;border:none;border-radius:12px;background:#00897b;color:#fff;font-size:21px;font-weight:700;cursor:pointer;margin-bottom:12px;text-align:center;box-shadow:0 2px 6px rgba(0,137,123,.25)}
@@ -62,11 +63,19 @@
 <body>
 <div class="app">
   <header class="no-print">
-    <button id="backBtn" style="display:none" onclick="goBack()">←</button>
+    <button id="backBtn" onclick="goBack()">←</button>
     <h1 id="title">PJERO</h1>
-    <button id="adminBtn" onclick="openAdmin()" title="Admin (PIN 0000)">⚙ Admin</button>
+    <button onclick="openAdmin()" title="Admin (PIN 0000)">⚙ Admin</button>
   </header>
-  <main id="main"></main>
+  <main id="main">
+    <!-- Početni ekran je odmah u HTML-u da nikad ne bude prazan -->
+    <div class="home-wrap">
+      <h2 class="home-title">PJERO</h2>
+      <p class="home-sub">Zakazivanje termina</p>
+      <button class="btn big-btn" onclick="askNotifPermission();show('enter')">✏️ UNESI</button>
+      <button class="btn big-btn" onclick="askNotifPermission();show('preview')">📅 PREGLED</button>
+    </div>
+  </main>
 </div>
 <div id="toast" class="toast"></div>
 <div id="modalRoot"></div>
@@ -76,12 +85,30 @@
 const SUPABASE_URL = 'https://itoyvqqssqmeyxawvulq.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_nbUWlCIXbB48NoBRhH4ucg_PfCAmau1';
 
-if (typeof supabase === 'undefined') {
-  document.getElementById('main').innerHTML = '<div class="err">Greška: Supabase biblioteka nije učitana.</div>';
-  throw new Error('supabase not loaded');
+// Prikaz greške na ekranu ako nešto pukne
+window.addEventListener('error', function(e){
+  console.error(e.error || e.message);
+  const m = document.getElementById('main');
+  if (m) {
+    const div = document.createElement('div');
+    div.className = 'err';
+    div.textContent = 'Greška: ' + (e.message || 'nepoznata');
+    m.prepend(div);
+  }
+});
+
+let db = null;
+try {
+  if (typeof supabase === 'undefined') throw new Error('Supabase CDN nije učitan');
+  const { createClient } = supabase;
+  db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
+} catch (err) {
+  console.error('DB init error:', err);
+  const m = document.getElementById('main');
+  if (m) m.innerHTML = `<div class="err">Greška pri povezivanju sa bazom: ${err.message}</div>`;
 }
-const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const state = {
   view: 'home',
@@ -90,8 +117,6 @@ const state = {
   day: new Date(),
   adminAuthed: false,
   pin: '0000',
-  patientsCache: [],
-  servicesCache: [],
 };
 
 const $ = (id) => document.getElementById(id);
@@ -103,6 +128,7 @@ const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}
 
 function toast(msg) {
   const t = $('toast');
+  if (!t) return;
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(t._tid);
@@ -112,7 +138,7 @@ function toast(msg) {
 function notifyDesktop(title, body) {
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(title, { body, icon: '' });
+      new Notification(title, { body });
     }
   } catch(e){}
 }
@@ -131,24 +157,31 @@ function show(view, params = {}) {
   state.params = params;
   render();
 }
+
 function goBack() {
   const prev = state.history.pop();
-  if (prev) { state.view = prev.view; state.params = prev.params; render(); }
+  if (prev) {
+    state.view = prev.view;
+    state.params = prev.params;
+    render();
+  }
 }
-function openModal(html) {
-  $('modalRoot').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;
-}
-function closeModal() { $('modalRoot').innerHTML = ''; }
 
-// ===== ADMIN ULAZ (0000) =====
 function openAdmin() {
   if (state.adminAuthed) { show('admin_home'); return; }
   show('admin_pin');
 }
 
+function openModal(html) {
+  $('modalRoot').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;
+}
+function closeModal() { $('modalRoot').innerHTML = ''; }
+
 function render() {
   const main = $('main'), backBtn = $('backBtn'), title = $('title');
-  backBtn.style.display = state.history.length > 0 ? 'block' : 'none';
+  // Back dugme samo ako nismo na home i ako ima historije
+  backBtn.style.display = (state.history.length > 0 && state.view !== 'home') ? 'inline-block' : 'none';
+
   const views = {
     home: renderHome,
     enter: renderEnter,
@@ -162,13 +195,12 @@ function render() {
     admin_hours: renderAdminHours,
     admin_settings: renderAdminSettings,
     admin_logs: renderAdminLogs,
-    history_all: renderHistoryAll,
   };
   const fn = views[state.view] || renderHome;
   fn(main, title);
 }
 
-// ================= HOME (DVA DUGMETA) =================
+// ================= HOME =================
 function renderHome(main, title) {
   title.textContent = 'PJERO';
   main.innerHTML = `
@@ -181,7 +213,7 @@ function renderHome(main, title) {
   `;
 }
 
-// ================= UNESI (PRETRAGA + DODAJ) =================
+// ================= UNESI =================
 function renderEnter(main, title) {
   title.textContent = 'Unesi';
   main.innerHTML = `
@@ -195,6 +227,7 @@ function renderEnter(main, title) {
 async function searchPatients(q) {
   const el = $('searchResults');
   if (!el) return;
+  if (!db) { el.innerHTML = '<div class="err">Baza nije povezana</div>'; return; }
   const { data, error } = await db.from('pjero_patients')
     .select('*')
     .or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,phone.ilike.%${q}%`)
@@ -245,7 +278,7 @@ async function saveNewPatient() {
   show('patient_detail', { patientId: data.id });
 }
 
-// ================= PACIJENT DETALJI (+ ISTORIJA U UGLU) =================
+// ================= PACIJENT DETALJI =================
 async function renderPatientDetail(main, title) {
   const id = state.params.patientId;
   title.textContent = 'Pacijent';
@@ -315,7 +348,7 @@ async function saveEditPatient(id) {
   closeModal(); toast('Sačuvano'); render();
 }
 
-async function openAddHistoryModal(patientId) {
+function openAddHistoryModal(patientId) {
   openModal(`
     <h2>Nova napomena u istoriju</h2>
     <textarea id="mHistNote" rows="4" placeholder="Npr. urađena kontrola, vađenje zuba..."></textarea>
@@ -349,7 +382,7 @@ async function openHistoryModal(patientId) {
   `);
 }
 
-// ================= PREGLED (REZERVACIJE + SLOBODNI TERMINI) =================
+// ================= PREGLED =================
 async function renderPreview(main, title) {
   title.textContent = 'Pregled';
   const day = state.day;
@@ -423,6 +456,7 @@ async function deleteReservation(id) {
 async function renderReservationEdit(main, title) {
   const p = state.params;
   title.textContent = p.reservationId ? 'Uredi rezervaciju' : 'Nova rezervacija';
+  main.innerHTML = `<div class="empty">Učitavanje...</div>`;
 
   const [{ data: patients }, { data: services }] = await Promise.all([
     db.from('pjero_patients').select().order('last_name').limit(500),
@@ -518,7 +552,7 @@ async function saveReservation() {
   show('preview');
 }
 
-// ================= ADMIN PIN 0000 =================
+// ================= ADMIN =================
 function renderAdminPin(main, title) {
   title.textContent = 'Admin';
   main.innerHTML = `
@@ -762,8 +796,9 @@ async function renderAdminLogs(main, title) {
   `).join('') : `<div class="empty">Nema logova.</div>`;
 }
 
-// ================= REALTIME OBAVJEŠTENJA =================
+// ================= REALTIME (odgođeno da ne blokira početni ekran) =================
 function initRealtime() {
+  if (!db) return;
   try {
     db.channel('pjero_res_changes')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pjero_reservations' }, async (payload) => {
@@ -779,12 +814,12 @@ function initRealtime() {
         if (state.view === 'preview') render();
       })
       .subscribe();
-  } catch(e){ console.warn(e); }
+  } catch(e){ console.warn('Realtime:', e); }
 }
 
 // ================= START =================
-initRealtime();
-show('home');
+render(); // Odmah prikaži home (iako je već u HTML-u)
+setTimeout(initRealtime, 300);
 </script>
 </body>
 </html>
