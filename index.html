@@ -173,6 +173,53 @@ function markNotifHandled(id) {
   return false;
 }
 
+function getPlatformName() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  if (/Windows/i.test(ua)) return 'windows';
+  if (/Mac/i.test(ua)) return 'macos';
+  return 'web';
+}
+
+/* ===== UPIS PRETPLATE U BAZU ===== */
+let lastSavedSubId = null;
+async function saveSubscriptionId(force = false) {
+  try {
+    const OS = window._oneSignal;
+    if (!OS || !db) return false;
+    const id = OS.User.PushSubscription.id;
+    if (!id) return false;
+
+    let granted = false;
+    try { granted = OS.Notifications.permission === true || OS.Notifications.permissionNative === 'granted'; } catch(e){}
+    let optedIn = false;
+    try { optedIn = OS.User.PushSubscription.optedIn === true; } catch(e){}
+
+    if (!granted && !optedIn) return false;
+    if (!force && lastSavedSubId === id) return true;
+
+    const { error } = await db.from('pjero_subscriptions').upsert({
+      id: id,
+      platform: getPlatformName(),
+      active: true,
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'id' });
+
+    if (error) {
+      console.warn('Greška upisa pretplate:', error.message);
+      return false;
+    }
+
+    lastSavedSubId = id;
+    console.log('✅ Pretplata sačuvana u bazu:', id);
+    return true;
+  } catch(e) {
+    console.warn('saveSubscriptionId:', e);
+    return false;
+  }
+}
+
 /* ===== ONESIGNAL INIT (v16) ===== */
 window.OneSignalDeferred = window.OneSignalDeferred || [];
 OneSignalDeferred.push(async function(OneSignal) {
@@ -189,7 +236,6 @@ OneSignalDeferred.push(async function(OneSignal) {
 
     window._oneSignal = OneSignal;
 
-    // Foreground notifikacija -> prikaži našu Viber-style traku + zvuk
     OneSignal.Notifications.addEventListener('foregroundWillDisplay', (event) => {
       event.preventDefault();
       const n = event.notification;
@@ -208,11 +254,19 @@ OneSignalDeferred.push(async function(OneSignal) {
       });
     });
 
-    // Kada se pretplata promeni, osveži prikaz statusa
     OneSignal.User.PushSubscription.addEventListener('change', () => {
+      lastSavedSubId = null;
+      saveSubscriptionId(true);
       updateNotifButtons();
     });
 
+    OneSignal.Notifications.addEventListener('permissionChange', () => {
+      lastSavedSubId = null;
+      saveSubscriptionId(true);
+      updateNotifButtons();
+    });
+
+    await saveSubscriptionId(true);
     updateNotifButtons();
   } catch (e) {
     console.warn('OneSignal init error:', e);
@@ -335,9 +389,21 @@ async function requestPushPermission() {
     if (!OS) return toast('OneSignal još nije spreman, sačekaj 2 sekunde');
     await OS.Notifications.requestPermission();
     try { await OS.User.PushSubscription.optIn(); } catch(e){}
-    setTimeout(updateNotifButtons, 800);
-    toast('Dozvola zatražena — klikni Allow');
+    // Sačekaj da OneSignal dobije ID pretplate i odmah ga upiši u bazu
+    for (let i = 0; i < 12; i++) {
+      await new Promise(r => setTimeout(r, 400));
+      const saved = await saveSubscriptionId(true);
+      if (saved) break;
+    }
+    updateNotifButtons();
+    toast('Notifikacije su uključene');
   } catch(e){ toast('Greška: ' + e.message); }
+}
+
+async function refreshSubscription() {
+  const ok = await saveSubscriptionId(true);
+  updateNotifButtons();
+  toast(ok ? '✅ Pretplata je aktivna i upisana' : 'Pretplata još nije spremna');
 }
 
 async function installPwa() {
@@ -362,7 +428,9 @@ function getSubInfo() {
   const OS = window._oneSignal;
   if (!OS) return { granted: false, id: null };
   let granted = false;
-  try { granted = OS.Notifications.permission === true; } catch(e){}
+  try {
+    granted = OS.Notifications.permission === true || OS.Notifications.permissionNative === 'granted';
+  } catch(e){}
   if (!granted && 'Notification' in window && Notification.permission === 'granted') granted = true;
   let id = null;
   try { id = OS.User.PushSubscription.id; } catch(e){}
@@ -371,6 +439,10 @@ function getSubInfo() {
 
 function updateNotifButtons() {
   const { granted, id } = getSubInfo();
+
+  if (id && granted) {
+    saveSubscriptionId();
+  }
 
   const b1 = $('btnEnablePush');
   if (b1) {
@@ -396,10 +468,10 @@ function updateNotifButtons() {
 
   const st = $('pushStatus');
   if (st) {
-    if (id) {
+    if (id && granted) {
       st.innerHTML = `<div class="ok-box">✅ Uređaj je pretplaćen! ID pretplate: ${esc(id)}</div>`;
     } else if (granted) {
-      st.innerHTML = `<div class="err">Dozvola data, ali pretplata još nije gotova. Sačekaj par sekundi ili osveži stranicu.</div>`;
+      st.innerHTML = `<div class="err">Dozvola data, ali pretplata još nije gotova. Klikni OSVEŽI STATUS PRETPLATE.</div>`;
     } else {
       st.innerHTML = `<div style="color:#64748b;font-size:14px">Status: nije pretplaćen (klikni dugme gore i dozvoli notifikacije).</div>`;
     }
@@ -460,7 +532,7 @@ function renderHome(main, title) {
         <p>Prvo instaliraj aplikaciju (zub ikona), otvori je sa početnog ekrana, zatim uključi notifikacije i dozvoli ih.</p>
         <button id="btnInstallPwa" class="setup-btn alt" onclick="installPwa()">📲 INSTALIRAJ APLIKACIJU (zub ikona)</button>
         <button id="btnEnablePush" class="setup-btn" onclick="requestPushPermission()">🔔 UKLJUČI ZVUČNE NOTIFIKACIJE</button>
-        <button class="setup-btn alt" onclick="updateNotifButtons()">🔄 OSVEŽI STATUS PRETPLATE</button>
+        <button class="setup-btn alt" onclick="refreshSubscription()">🔄 OSVEŽI STATUS PRETPLATE</button>
         <div id="pushStatus" style="margin-top:8px"></div>
       </div>
 
@@ -1303,6 +1375,7 @@ function initRealtime() {
 
 render();
 setTimeout(initRealtime, 250);
+setTimeout(() => { saveSubscriptionId(true); updateNotifButtons(); }, 2000);
 </script>
 </body>
 </html>
