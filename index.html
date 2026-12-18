@@ -33,9 +33,6 @@
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:14px 24px;border-radius:8px;z-index:100;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
   .toast.show{opacity:1}
   .empty{text-align:center;color:#999;padding:32px;font-size:15px}
-  .tabs{display:flex;border-bottom:2px solid #eee;margin-bottom:16px}
-  .tabs button{flex:1;padding:12px;border:none;background:transparent;cursor:pointer;font-size:15px;color:#666}
-  .tabs button.active{border-bottom:3px solid #00897b;color:#00897b;font-weight:600}
   .section-title{font-size:17px;font-weight:700;color:#333;margin:18px 0 8px}
   .list-item{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #f0f0f0;cursor:pointer}
   .list-item:hover{background:#f8f8f8}
@@ -48,6 +45,7 @@
   .pill.cancel{background:#ffebee;color:#c62828}
   .pill.done{background:#e8f5e9;color:#2e7d32}
   .flex-line{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .err-box{background:#ffebee;border:1px solid #ef9a9a;color:#b71c1c;padding:12px;border-radius:8px;margin-bottom:12px;font-size:14px;word-break:break-word}
 </style>
 </head>
 <body>
@@ -61,18 +59,43 @@
 </div>
 <div id="toast" class="toast"></div>
 
-<script src="https://unpkg.com/@supabase/supabase-js@2.45.0/dist/umd/supabase.min.js"></script>
+<!-- ISPRAVLJEN CDN LINK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 /* ============================================================
-   PJERO — single file web app
+   PJERO — single file web app (fixed)
    ============================================================ */
 
-// ============ KONFIGURACIJA ============
 const SUPABASE_URL = 'https://itoyvqqssqmeyxawvulq.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_nbUWlCIXbB48NoBRhH4ucg_PfCAmau1';
 
+// Ako biblioteka nije učitana, prikaži grešku na ekranu umesto prazne stranice
+if (typeof supabase === 'undefined') {
+  document.getElementById('main').innerHTML =
+    '<div class="err-box">Greška: Supabase biblioteka nije učitana. Proveri internet konekciju ili CDN blokadu.</div>';
+  throw new Error('supabase not loaded');
+}
+
 const { createClient } = supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let db;
+try {
+  db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} catch (e) {
+  document.getElementById('main').innerHTML =
+    '<div class="err-box">Greška pri povezivanju sa Supabase: ' + e.message + '</div>';
+  throw e;
+}
+
+// Globalni prikaz grešaka
+window.addEventListener('error', (e) => {
+  const el = document.getElementById('main');
+  if (el && !el.innerHTML.trim()) {
+    el.innerHTML = '<div class="err-box">JS greška: ' + (e.message || e.error) + '</div>';
+  }
+});
+window.addEventListener('unhandledrejection', (e) => {
+  console.error('Unhandled promise:', e.reason);
+});
 
 // ============ STANJE ============
 const state = {
@@ -82,7 +105,6 @@ const state = {
   user: null,
   profile: null,
   adminAuthed: false,
-  // cache
   patients: [],
   services: [],
   day: new Date(),
@@ -129,19 +151,26 @@ function openAdmin() {
 
 // ============ AUTH ============
 async function initAuth() {
-  const { data: { session } } = await db.auth.getSession();
-  if (session) {
-    state.user = session.user;
-    await loadProfile();
-    show('home');
-  } else {
+  try {
+    const { data: { session } } = await db.auth.getSession();
+    if (session) {
+      state.user = session.user;
+      await loadProfile();
+      show('home');
+    } else {
+      show('login');
+    }
+  } catch (e) {
+    console.error('initAuth error:', e);
     show('login');
+    toast('Greška: ' + e.message);
   }
 
   db.auth.onAuthStateChange(async (event, session) => {
     if (session) {
       state.user = session.user;
       await loadProfile();
+      if (state.view === 'login') show('home');
     } else {
       state.user = null;
       state.profile = null;
@@ -151,8 +180,12 @@ async function initAuth() {
 }
 
 async function loadProfile() {
-  const { data } = await db.from('pjero_profiles').select().eq('id', state.user.id).single();
-  state.profile = data;
+  try {
+    const { data } = await db.from('pjero_profiles').select().eq('id', state.user.id).single();
+    state.profile = data;
+  } catch (e) {
+    console.warn('profile:', e);
+  }
 }
 
 // ============ RENDER ============
@@ -258,7 +291,7 @@ async function doLogout() {
   await db.auth.signOut();
 }
 
-// ============ VIEW: ENTER (pretraga pacijenta) ============
+// ============ VIEW: ENTER ============
 function renderEnter(main, title) {
   title.textContent = 'Unesi';
   main.innerHTML = `
@@ -271,13 +304,17 @@ function renderEnter(main, title) {
 }
 
 async function searchPatients(q) {
-  const { data } = await db.from('pjero_patients')
+  const { data, error } = await db.from('pjero_patients')
     .select('*')
     .or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,phone.ilike.%${q}%`)
     .order('last_name')
     .limit(100);
   const el = $('searchResults');
   if (!el) return;
+  if (error) {
+    el.innerHTML = `<div class="err-box">Greška: ${esc(error.message)}</div>`;
+    return;
+  }
   if (!data || data.length === 0) {
     el.innerHTML = `<div class="empty">Nema rezultata.</div>`;
     return;
@@ -331,7 +368,11 @@ async function renderPatientDetail(main, title) {
   title.textContent = 'Pacijent';
   main.innerHTML = `<div class="empty">Učitavanje...</div>`;
 
-  const { data: p } = await db.from('pjero_patients').select().eq('id', id).single();
+  const { data: p, error } = await db.from('pjero_patients').select().eq('id', id).single();
+  if (error || !p) {
+    main.innerHTML = `<div class="err-box">Greška: ${esc(error?.message || 'Pacijent nije nađen')}</div>`;
+    return;
+  }
   const { data: hist } = await db.from('pjero_patient_history')
     .select().eq('patient_id', id).order('created_at', { ascending: false });
 
@@ -399,7 +440,7 @@ async function promptEditPatient(id) {
   render();
 }
 
-// ============ VIEW: PREVIEW (dan) ============
+// ============ VIEW: PREVIEW ============
 async function renderPreview(main, title) {
   title.textContent = 'Pregled';
   const day = state.day;
@@ -421,16 +462,18 @@ async function renderPreview(main, title) {
   const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
   const end = new Date(start.getTime() + 24*60*60*1000);
 
-  const { data: reservations } = await db.from('pjero_reservations')
+  const { data: reservations, error: rErr } = await db.from('pjero_reservations')
     .select('*, patient:pjero_patients(first_name,last_name,phone), service:pjero_services(name)')
     .gte('start_at', start.toISOString())
     .lt('start_at', end.toISOString())
     .order('start_at');
 
-  const { data: slots } = await db.rpc('pjero_free_slots', { p_day: ymd(day) });
+  const { data: slots, error: sErr } = await db.rpc('pjero_free_slots', { p_day: ymd(day) });
 
   const resEl = $('resList');
-  if (!reservations || reservations.length === 0) {
+  if (rErr) {
+    resEl.innerHTML = `<div class="err-box">Greška rezervacije: ${esc(rErr.message)}</div>`;
+  } else if (!reservations || reservations.length === 0) {
     resEl.innerHTML = `<div class="empty">Nema rezervacija.</div>`;
   } else {
     resEl.innerHTML = reservations.map(r => {
@@ -455,7 +498,9 @@ async function renderPreview(main, title) {
   }
 
   const slotEl = $('slotList');
-  if (!slots || slots.length === 0) {
+  if (sErr) {
+    slotEl.innerHTML = `<div class="err-box">Greška termini: ${esc(sErr.message)}</div>`;
+  } else if (!slots || slots.length === 0) {
     slotEl.innerHTML = `<div class="empty">Nema slobodnih termina za ovaj dan.</div>`;
   } else {
     slotEl.innerHTML = slots.map(s => {
@@ -501,7 +546,7 @@ async function renderReservationEdit(main, title) {
     <label>Pacijent *</label>
     <select id="rPatient">
       <option value="">— izaberi —</option>
-      ${patients.map(x => `<option value="${x.id}" ${((r?.patient_id || p.patientId) === x.id) ? 'selected' : ''}>
+      ${(patients || []).map(x => `<option value="${x.id}" ${((r?.patient_id || p.patientId) === x.id) ? 'selected' : ''}>
         ${esc(x.first_name)} ${esc(x.last_name)} ${x.phone ? '· ' + esc(x.phone) : ''}
       </option>`).join('')}
     </select>
@@ -509,7 +554,7 @@ async function renderReservationEdit(main, title) {
     <label>Razlog / usluga</label>
     <select id="rService" onchange="onServiceChange()">
       <option value="">— bez usluge —</option>
-      ${services.map(x => `<option value="${x.id}" data-duration="${x.default_duration_min}" ${(r?.service_id === x.id) ? 'selected' : ''}>
+      ${(services || []).map(x => `<option value="${x.id}" data-duration="${x.default_duration_min}" ${(r?.service_id === x.id) ? 'selected' : ''}>
         ${esc(x.name)} (${x.default_duration_min} min)
       </option>`).join('')}
     </select>
@@ -627,7 +672,7 @@ async function loadAdminPatients(q) {
   const { data } = await db.from('pjero_patients').select().order('created_at', { ascending: false }).limit(200);
   const el = $('admPatList');
   if (!el) return;
-  el.innerHTML = data.map(p => `
+  el.innerHTML = (data || []).map(p => `
     <div class="card">
       <div class="flex-line">
         <div>
@@ -658,7 +703,7 @@ async function renderAdminServices(main, title) {
   const { data } = await db.from('pjero_services').select().order('name');
   main.innerHTML = `
     <button class="btn" onclick="promptAddService()">➕ Nova usluga</button>
-    ${data.map(s => `
+    ${(data || []).map(s => `
       <div class="card">
         <div class="flex-line">
           <div>
@@ -722,7 +767,7 @@ async function renderAdminHours(main, title) {
     <p style="font-size:13px;color:#777;margin:8px 0 16px">
       Smjene: "prva" i "druga". Termini se automatski dijele na slotove (podešeno u Podešavanjima).
     </p>
-    ${data.map(w => `
+    ${(data || []).map(w => `
       <div class="card">
         <div class="flex-line">
           <div>
@@ -768,11 +813,12 @@ async function deleteHours(id) {
 async function renderAdminSettings(main, title) {
   title.textContent = 'Podešavanja';
   const { data } = await db.from('pjero_settings').select();
-  const map = Object.fromEntries(data.map(x => [x.key, x.value]));
+  const map = Object.fromEntries((data || []).map(x => [x.key, x.value]));
+  const slotVal = Number(map.slot_minutes) || 30;
   main.innerHTML = `
     <label>Slot (minuti između termina)</label>
     <select id="setSlot">
-      ${[15,30,60].map(n => `<option value="${n}" ${map.slot_minutes === n ? 'selected' : ''}>${n} min</option>`).join('')}
+      ${[15,30,60].map(n => `<option value="${n}" ${slotVal === n ? 'selected' : ''}>${n} min</option>`).join('')}
     </select>
     <label>Vremenska zona</label>
     <input id="setTz" value="${esc(map.timezone || 'Europe/Podgorica')}">
@@ -812,27 +858,29 @@ async function renderAdminLogs(main, title) {
   `).join('') : `<div class="empty">Nema logova.</div>`;
 }
 
-// ============ REALTIME NOTIFIKACIJE ============
+// ============ REALTIME ============
 function initRealtime() {
-  db.channel('pjero_reservations_changes')
-    .on('postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'pjero_reservations' },
-      async (payload) => {
-        const r = payload.new;
-        // Dohvati ime pacijenta
-        try {
-          const { data: p } = await db.from('pjero_patients')
-            .select('first_name,last_name').eq('id', r.patient_id).single();
-          const time = new Date(r.start_at).toLocaleString('bs-BA', {hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
-          toast(`🔔 Nova rezervacija: ${p?.first_name || ''} ${p?.last_name || ''} u ${time}`);
-        } catch(e) {
-          toast('🔔 Nova rezervacija');
+  try {
+    db.channel('pjero_reservations_changes')
+      .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'pjero_reservations' },
+        async (payload) => {
+          const r = payload.new;
+          try {
+            const { data: p } = await db.from('pjero_patients')
+              .select('first_name,last_name').eq('id', r.patient_id).single();
+            const time = new Date(r.start_at).toLocaleString('bs-BA', {hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+            toast(`🔔 Nova rezervacija: ${p?.first_name || ''} ${p?.last_name || ''} u ${time}`);
+          } catch(e) {
+            toast('🔔 Nova rezervacija');
+          }
+          if (state.view === 'preview') render();
         }
-        // Ako je korisnik na preview ekranu, osvježi
-        if (state.view === 'preview') render();
-      }
-    )
-    .subscribe();
+      )
+      .subscribe();
+  } catch (e) {
+    console.warn('Realtime:', e);
+  }
 }
 
 // ============ START ============
