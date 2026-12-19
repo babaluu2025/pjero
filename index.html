@@ -182,7 +182,6 @@ function getPlatformName() {
   return 'web';
 }
 
-/* ===== UPIS PRETPLATE U BAZU ===== */
 let lastSavedSubId = null;
 async function saveSubscriptionId(force = false) {
   try {
@@ -389,7 +388,6 @@ async function requestPushPermission() {
     if (!OS) return toast('OneSignal još nije spreman, sačekaj 2 sekunde');
     await OS.Notifications.requestPermission();
     try { await OS.User.PushSubscription.optIn(); } catch(e){}
-    // Sačekaj da OneSignal dobije ID pretplate i odmah ga upiši u bazu
     for (let i = 0; i < 12; i++) {
       await new Promise(r => setTimeout(r, 400));
       const saved = await saveSubscriptionId(true);
@@ -639,8 +637,16 @@ async function renderPatientDetail(main, title) {
     <div class="section-title">Zadnje iz istorije</div>
     ${(hist && hist.length) ? hist.slice(0, 5).map(h => `
       <div class="card">
-        <p style="margin:0;font-weight:600;color:#1f2937">${esc(h.note)}</p>
-        <small style="color:#94a3b8">${fmtDateTime(h.created_at)}</small>
+        <div class="flex-line">
+          <div style="flex:1">
+            <p style="margin:0;font-weight:600;color:#1f2937">${esc(h.note)}</p>
+            <small style="color:#94a3b8">${fmtDateTime(h.created_at)}</small>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="icon-btn" onclick="openEditHistoryItemModal('${h.id}','${p.id}')" title="Uredi zapis">✏️</button>
+            <button class="icon-btn" onclick="deleteHistoryItem('${h.id}','${p.id}')" title="Obriši zapis">🗑️</button>
+          </div>
+        </div>
       </div>
     `).join('') : `<div class="empty">Nema napomena u istoriji.</div>`}
   `;
@@ -702,12 +708,53 @@ async function openHistoryModal(patientId) {
     <h2>📜 Istorija pacijenta</h2>
     ${(hist && hist.length) ? hist.map(h => `
       <div class="card" style="margin-bottom:8px">
-        <p style="margin:0">${esc(h.note)}</p>
-        <small style="color:#94a3b8">${fmtDateTime(h.created_at)}</small>
+        <div class="flex-line">
+          <div style="flex:1">
+            <p style="margin:0">${esc(h.note)}</p>
+            <small style="color:#94a3b8">${fmtDateTime(h.created_at)}</small>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="icon-btn" onclick="openEditHistoryItemModal('${h.id}','${patientId}')" title="Uredi zapis">✏️</button>
+            <button class="icon-btn" onclick="deleteHistoryItem('${h.id}','${patientId}')" title="Obriši zapis">🗑️</button>
+          </div>
+        </div>
       </div>
     `).join('') : `<div class="empty">Nema zapisa.</div>`}
     <button class="btn sec" onclick="closeModal()">Zatvori</button>
   `);
+}
+
+async function openEditHistoryItemModal(historyId, patientId) {
+  const { data, error } = await db.from('pjero_patient_history').select().eq('id', historyId).single();
+  if (error || !data) return toast('Zapis nije nađen');
+  openModal(`
+    <h2>✏️ Uredi zapis u istoriji</h2>
+    <textarea id="mEditHistNote" rows="4">${esc(data.note)}</textarea>
+    <div class="row">
+      <button class="btn sec" onclick="openHistoryModal('${patientId}')">Nazad</button>
+      <button class="btn" onclick="saveEditHistoryItem('${historyId}','${patientId}')">Sačuvaj</button>
+    </div>
+  `);
+  setTimeout(() => $('mEditHistNote')?.focus(), 50);
+}
+
+async function saveEditHistoryItem(historyId, patientId) {
+  const note = $('mEditHistNote').value.trim();
+  if (!note) return toast('Unesi napomenu');
+  const { error } = await db.from('pjero_patient_history').update({ note }).eq('id', historyId);
+  if (error) return toast('Greška: ' + error.message);
+  toast('Zapis u istoriji ažuriran');
+  render();
+  openHistoryModal(patientId);
+}
+
+async function deleteHistoryItem(historyId, patientId) {
+  if (!confirm('Obrisati ovaj zapis iz istorije?')) return;
+  const { error } = await db.from('pjero_patient_history').delete().eq('id', historyId);
+  if (error) return toast('Greška: ' + error.message);
+  toast('Zapis obrisan iz istorije');
+  render();
+  if (patientId) openHistoryModal(patientId);
 }
 
 async function renderPreview(main, title) {
