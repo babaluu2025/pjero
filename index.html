@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#00897b">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="https://img.icons8.com/color/192/tooth.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://img.icons8.com/color/192/tooth.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Pjero">
@@ -27,6 +27,7 @@
   .btn.sec{background:#e5e7eb;color:#1f2937;box-shadow:none}
   .btn.sec:hover{background:#d1d5db}
   .btn.danger{background:#dc2626;box-shadow:none}
+  .btn.ok{background:#16a34a;box-shadow:none}
   .btn.sm{width:auto;display:inline-block;padding:10px 16px;font-size:15px;margin:0 6px 6px 0}
   input,select,textarea{display:block;width:100%;padding:14px;border:1.5px solid #cbd5e1;border-radius:10px;margin-bottom:12px;background:#fff}
   input:focus,select:focus,textarea:focus{outline:none;border-color:#00897b}
@@ -110,7 +111,6 @@
   .top-notif .close{background:rgba(255,255,255,.15);border:none;color:#fff;font-size:18px;width:32px;height:32px;border-radius:8px;cursor:pointer;flex-shrink:0}
   .top-notif .close:hover{background:rgba(255,255,255,.3)}
 
-  /* Finansije */
   .fin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
   .fin-tab{flex:1;min-width:80px;padding:10px;border-radius:10px;border:1.5px solid #cbd5e1;background:#fff;font-weight:700;cursor:pointer;font-size:14px}
   .fin-tab.active{background:#00897b;color:#fff;border-color:#00897b}
@@ -123,11 +123,21 @@
   .fin-card small{display:block;font-size:13px;font-weight:600;opacity:.85;margin-bottom:4px}
   .fin-card strong{font-size:22px}
 
-  @media print{.no-print{display:none!important}body{background:#fff}.app{box-shadow:none;max-width:none}}
+  #printArea{display:none}
+  @media print{
+    body{background:#fff}
+    .app,header,.no-print,#topNotifs,.toast,.modal-bg{display:none!important}
+    #printArea{display:block!important;padding:20px;font-family:serif}
+    #printArea h1{font-size:22px;margin:0 0 8px}
+    #printArea h2{font-size:18px;margin:16px 0 6px}
+    #printArea table{width:100%;border-collapse:collapse;margin-top:10px}
+    #printArea th,#printArea td{border:1px solid #000;padding:6px;text-align:left;font-size:14px}
+  }
 </style>
 </head>
 <body>
 <div id="topNotifs"></div>
+<div id="printArea"></div>
 
 <div class="app">
   <header class="no-print">
@@ -151,449 +161,315 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
-const SUPABASE_URL = 'https://itoyvqqssqmeyxawvulq.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_nbUWlCIXbB48NoBRhH4ucg_PfCAmau1';
-const ONESIGNAL_APP_ID = 'cda4ba32-eb23-44d7-8661-96190d6e97bf';
+const SUPABASE_URL='https://itoyvqqssqmeyxawvulq.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_nbUWlCIXbB48NoBRhH4ucg_PfCAmau1';
+const ONESIGNAL_APP_ID='cda4ba32-eb23-44d7-8661-96190d6e97bf';
 
-window.addEventListener('error', function(e){
-  console.error(e.error || e.message);
-  const m = document.getElementById('main');
-  if (m && !m.querySelector('.err')) {
-    const div = document.createElement('div');
-    div.className = 'err';
-    div.textContent = 'Greška: ' + (e.message || 'nepoznata');
-    m.prepend(div);
-  }
-});
-
-let db = null;
-try {
-  if (typeof supabase === 'undefined') throw new Error('Supabase CDN nije učitan');
+let db=null;
+try{
   const { createClient } = supabase;
   db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    auth:{ persistSession:false, autoRefreshToken:false, detectSessionInUrl:false }
   });
-} catch (err) {
-  const m = document.getElementById('main');
-  if (m) m.innerHTML = `<div class="err">Greška pri povezivanju sa bazom: ${err.message}</div>`;
+}catch(e){
+  document.getElementById('main').innerHTML=`<div class="err">Baza nije povezana: ${e.message}</div>`;
 }
-
-const handledNotifIds = new Set();
-function markNotifHandled(id) {
-  if (!id) return false;
-  if (handledNotifIds.has(id)) return true;
-  handledNotifIds.add(id);
-  setTimeout(() => handledNotifIds.delete(id), 15000);
-  return false;
-}
-
-function getPlatformName() {
-  const ua = navigator.userAgent || '';
-  if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
-  if (/Android/i.test(ua)) return 'android';
-  if (/Windows/i.test(ua)) return 'windows';
-  if (/Mac/i.test(ua)) return 'macos';
-  return 'web';
-}
-
-let lastSavedSubId = null;
-async function saveSubscriptionId(force = false) {
-  try {
-    const OS = window._oneSignal;
-    if (!OS || !db) return false;
-    const id = OS.User.PushSubscription.id;
-    if (!id) return false;
-
-    let granted = false;
-    try { granted = OS.Notifications.permission === true || OS.Notifications.permissionNative === 'granted'; } catch(e){}
-    let optedIn = false;
-    try { optedIn = OS.User.PushSubscription.optedIn === true; } catch(e){}
-
-    if (!granted && !optedIn) return false;
-    if (!force && lastSavedSubId === id) return true;
-
-    const { error } = await db.from('pjero_subscriptions').upsert({
-      id: id,
-      platform: getPlatformName(),
-      active: true,
-      updated_at: new Date().toISOString()
-    }, { onConflict: 'id' });
-
-    if (error) {
-      console.warn('Greška upisa pretplate:', error.message);
-      return false;
-    }
-
-    lastSavedSubId = id;
-    return true;
-  } catch(e) {
-    console.warn('saveSubscriptionId:', e);
-    return false;
-  }
-}
-
-window.OneSignalDeferred = window.OneSignalDeferred || [];
-OneSignalDeferred.push(async function(OneSignal) {
-  try {
-    if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID.includes('REPLACE')) return;
-
-    await OneSignal.init({
-      appId: ONESIGNAL_APP_ID,
-      serviceWorkerPath: '/OneSignalSDKWorker.js',
-      serviceWorkerParam: { scope: '/' },
-      notifyButton: { enable: false },
-      allowLocalhostAsSecureOrigin: true,
-    });
-
-    window._oneSignal = OneSignal;
-
-    OneSignal.Notifications.addEventListener('foregroundWillDisplay', (event) => {
-      event.preventDefault();
-      const n = event.notification;
-      const rid = n.additionalData?.reservation_id;
-      if (markNotifHandled(rid)) return;
-
-      playNotifSound();
-      pushTopNotification({
-        title: n.title || '🔔 Nova rezervacija',
-        body: n.body || '',
-        onClick: () => {
-          const st = n.additionalData?.start_at;
-          if (st) state.day = new Date(st);
-          show('preview');
-        }
-      });
-    });
-
-    OneSignal.User.PushSubscription.addEventListener('change', () => {
-      lastSavedSubId = null;
-      saveSubscriptionId(true);
-      updateNotifButtons();
-    });
-
-    OneSignal.Notifications.addEventListener('permissionChange', () => {
-      lastSavedSubId = null;
-      saveSubscriptionId(true);
-      updateNotifButtons();
-    });
-
-    await saveSubscriptionId(true);
-    updateNotifButtons();
-  } catch (e) {
-    console.warn('OneSignal init error:', e);
-  }
-});
 
 const state = {
-  view: 'home',
-  params: {},
-  history: [],
-  day: new Date(),
-  adminAuthed: false,
-  pin: '0000',
-  mgrDays: 14,
-  mgrData: [],
-  finPeriod: 'month',
-  finFrom: null,
-  finTo: null,
+  view:'home', params:{}, history:[], day:new Date(),
+  adminAuthed:false, pin:'0000', mgrDays:14,
+  settings:{}, finPeriod:'month'
 };
 
-const $ = (id) => document.getElementById(id);
-const esc = (s) => (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmtTime = (iso) => new Date(iso).toLocaleTimeString('bs-BA', {hour:'2-digit', minute:'2-digit'});
-const fmtDate = (d) => new Date(d).toLocaleDateString('bs-BA', {weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'});
-const fmtDateTime = (iso) => new Date(iso).toLocaleString('bs-BA', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
-const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const money = (n) => (Number(n) || 0).toFixed(2);
+const $ = id => document.getElementById(id);
+const esc = s => (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtTime = iso => new Date(iso).toLocaleTimeString('bs-BA',{hour:'2-digit',minute:'2-digit'});
+const fmtDate = d => new Date(d).toLocaleDateString('bs-BA',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+const fmtDateTime = iso => new Date(iso).toLocaleString('bs-BA',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const money = n => (Number(n)||0).toFixed(2);
+const durLabel = m => m===60?'1 sat':m===90?'1,5 h':m===120?'2 h':m+' min';
 
-function durLabel(min) {
-  if (min === 60) return '1 sat';
-  if (min === 90) return '1,5 h';
-  if (min === 120) return '2 h';
-  return min + ' min';
+const resLabel = () => (state.settings && state.settings.resource_label) ? state.settings.resource_label : 'Stolica';
+const resIcon  = () => (state.settings && state.settings.resource_icon)  ? state.settings.resource_icon  : '🪑';
+const chairsList = () => Array.isArray(state.settings && state.settings.chairs) ? state.settings.chairs : [];
+
+function toast(m){
+  const t=$('toast'); if(!t) return;
+  t.textContent=m; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),3500);
 }
 
-function toast(msg) {
-  const t = $('toast');
-  if (!t) return;
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(t._tid);
-  t._tid = setTimeout(() => t.classList.remove('show'), 3500);
-}
-
-let audioCtx = null;
-function unlockAudio() {
-  try {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-  } catch(e){}
-}
-document.addEventListener('click', unlockAudio, { passive: true });
-document.addEventListener('touchstart', unlockAudio, { passive: true });
-
-function playNotifSound() {
-  try {
-    unlockAudio();
-    if (!audioCtx) return;
-    const now = audioCtx.currentTime;
-    const notes = [
-      { f: 987.77, t: 0.00, d: 0.16 },
-      { f: 783.99, t: 0.14, d: 0.18 },
-      { f: 987.77, t: 0.32, d: 0.40 }
-    ];
-    notes.forEach(n => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(n.f, now + n.t);
-      gain.gain.setValueAtTime(0.0001, now + n.t);
-      gain.gain.exponentialRampToValueAtTime(0.45, now + n.t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now + n.t);
-      osc.stop(now + n.t + n.d + 0.05);
-    });
-    if (navigator.vibrate) navigator.vibrate([220, 90, 220, 90, 320]);
-  } catch(e){}
-}
-
-function pushTopNotification({ title, body, onClick }) {
-  const root = $('topNotifs');
-  if (!root) return;
-  const el = document.createElement('div');
-  el.className = 'top-notif';
-  el.innerHTML = `
-    <div class="ic">🔔</div>
-    <div class="txt">
-      <strong>${esc(title)}</strong>
-      <span>${esc(body)}</span>
-    </div>
-    <button class="close" title="Zatvori">✕</button>
-  `;
-  el.querySelector('.txt').onclick = () => {
-    if (typeof onClick === 'function') onClick();
-    el.remove();
-  };
-  el.querySelector('.close').onclick = (ev) => {
-    ev.stopPropagation();
-    el.remove();
-  };
+function pushTopNotification({title, body, onClick}){
+  const root=$('topNotifs'); if(!root) return;
+  const el=document.createElement('div'); el.className='top-notif';
+  el.innerHTML=`<div class="ic">🔔</div><div class="txt"><strong>${esc(title)}</strong><span>${esc(body)}</span></div><button class="close" title="Zatvori">✕</button>`;
+  el.querySelector('.txt').onclick = () => { if(onClick) onClick(); el.remove(); };
+  el.querySelector('.close').onclick = ev => { ev.stopPropagation(); el.remove(); };
   root.appendChild(el);
 }
 
-let deferredInstallPrompt = null;
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  updateNotifButtons();
+let audioCtx=null;
+function unlockAudio(){
+  try{ if(!audioCtx){ const AC=window.AudioContext||window.webkitAudioContext; if(AC) audioCtx=new AC(); }
+    if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume(); }catch(e){}
+}
+document.addEventListener('click',unlockAudio,{passive:true});
+document.addEventListener('touchstart',unlockAudio,{passive:true});
+
+function playNotifSound(){
+  try{
+    unlockAudio(); if(!audioCtx) return;
+    const now=audioCtx.currentTime;
+    [{f:987.77,t:0,d:.16},{f:783.99,t:.14,d:.18},{f:987.77,t:.32,d:.40}].forEach(n=>{
+      const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(n.f,now+n.t);
+      g.gain.setValueAtTime(.0001,now+n.t);
+      g.gain.exponentialRampToValueAtTime(.45,now+n.t+.02);
+      g.gain.exponentialRampToValueAtTime(.0001,now+n.t+n.d);
+      o.connect(g); g.connect(audioCtx.destination); o.start(now+n.t); o.stop(now+n.t+n.d+.05);
+    });
+    if(navigator.vibrate) navigator.vibrate([220,90,220,90,320]);
+  }catch(e){}
+}
+
+/* ===== ONESIGNAL ===== */
+let lastSavedSubId=null, oneSignalGranted=false, oneSignalError=null;
+
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+OneSignalDeferred.push(async function(OS){
+  try{
+    await OS.init({
+      appId: ONESIGNAL_APP_ID,
+      serviceWorkerPath: '/OneSignalSDKWorker.js',
+      serviceWorkerParam: { scope: '/' },
+      notifyButton: { enable:false },
+      allowLocalhostAsSecureOrigin: true
+    });
+    window._oneSignal = OS;
+
+    OS.Notifications.addEventListener('foregroundWillDisplay', e=>{
+      e.preventDefault();
+      const n=e.notification;
+      const rid=n.additionalData?.reservation_id;
+      if(rid && markNotifHandled(rid)) return;
+      playNotifSound();
+      pushTopNotification({
+        title: n.title || '🔔 Obavještenje',
+        body: n.body || '',
+        onClick: ()=>{ state.day = new Date(); show('preview'); }
+      });
+    });
+
+    OS.User.PushSubscription.addEventListener('change', ()=>{ lastSavedSubId=null; saveSubscription(true); updateNotifButtons(); });
+    OS.Notifications.addEventListener('permissionChange', ()=>{ lastSavedSubId=null; saveSubscription(true); updateNotifButtons(); });
+
+    await saveSubscription(true);
+    updateNotifButtons();
+    updateSetupVisibility();
+  }catch(e){
+    oneSignalError = e.message || 'OneSignal greška';
+    console.warn('OneSignal:', e);
+    updateNotifButtons();
+    updateSetupVisibility();
+  }
 });
 
-function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const handledNotifIds=new Set();
+function markNotifHandled(id){ if(!id) return false; if(handledNotifIds.has(id)) return true; handledNotifIds.add(id); setTimeout(()=>handledNotifIds.delete(id),15000); return false; }
+
+function getPlatformName(){
+  const ua=navigator.userAgent||'';
+  if(/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+  if(/Android/i.test(ua)) return 'android';
+  if(/Windows/i.test(ua)) return 'windows';
+  if(/Mac/i.test(ua)) return 'macos';
+  return 'web';
 }
 
-async function requestPushPermission() {
-  unlockAudio();
-  try {
-    const OS = window._oneSignal;
-    if (!OS) return toast('OneSignal još nije spreman, sačekaj 2 sekunde');
-    await OS.Notifications.requestPermission();
-    try { await OS.User.PushSubscription.optIn(); } catch(e){}
-    for (let i = 0; i < 12; i++) {
-      await new Promise(r => setTimeout(r, 400));
-      const saved = await saveSubscriptionId(true);
-      if (saved) break;
-    }
-    updateNotifButtons();
-    toast('Notifikacije su uključene');
-  } catch(e){ toast('Greška: ' + e.message); }
+async function saveSubscription(force=false){
+  try{
+    const OS = window._oneSignal; if(!OS) return false;
+    const id = OS.User.PushSubscription.id; if(!id) return false;
+    let granted=false; try{ granted = OS.Notifications.permission===true || OS.Notifications.permissionNative==='granted'; }catch(e){}
+    oneSignalGranted = granted;
+    if(!granted) return false;
+    if(!force && lastSavedSubId === id) return true;
+    const { error } = await db.from('pjero_subscriptions').upsert({
+      id, platform: getPlatformName(), active: true, updated_at: new Date().toISOString()
+    }, { onConflict:'id' });
+    if(!error){ lastSavedSubId = id; return true; }
+    return false;
+  }catch(e){ return false; }
 }
 
-async function refreshSubscription() {
-  const ok = await saveSubscriptionId(true);
-  updateNotifButtons();
-  toast(ok ? '✅ Pretplata je aktivna i upisana' : 'Pretplata još nije spremna');
-}
-
-async function installPwa() {
-  try {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      if (choice?.outcome === 'accepted') {
-        toast('Aplikacija je instalirana');
-        deferredInstallPrompt = null;
-      }
-      updateNotifButtons();
-    } else if (isStandalone()) {
-      toast('Aplikacija je već instalirana');
-    } else {
-      alert('Za instalaciju na telefonu:\n\nAndroid Chrome: meni ⋮ → "Instaliraj aplikaciju" / "Dodaj na početni ekran"\niPhone Safari: dugme Podijeli □↑ → "Dodaj na početni ekran"');
-    }
-  } catch(e){}
-}
-
-function getSubInfo() {
+function getSubInfo(){
   const OS = window._oneSignal;
-  if (!OS) return { granted: false, id: null };
-  let granted = false;
-  try {
-    granted = OS.Notifications.permission === true || OS.Notifications.permissionNative === 'granted';
-  } catch(e){}
-  if (!granted && 'Notification' in window && Notification.permission === 'granted') granted = true;
-  let id = null;
-  try { id = OS.User.PushSubscription.id; } catch(e){}
+  if(!OS) return { granted:false, id:null };
+  let granted=false; try{ granted = OS.Notifications.permission===true || OS.Notifications.permissionNative==='granted'; }catch(e){}
+  let id=null; try{ id = OS.User.PushSubscription.id; }catch(e){}
   return { granted, id };
 }
 
-function updateNotifButtons() {
-  const { granted, id } = getSubInfo();
+function isStandalone(){
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
 
-  if (id && granted) {
-    saveSubscriptionId();
-  }
+function installPwa(){
+  if(isStandalone()) return toast('Već instalirano');
+  alert('Android Chrome: meni ⋮ → Instaliraj aplikaciju / Dodaj na početni ekran\niPhone Safari: Podijeli □↑ → Dodaj na početni ekran');
+}
 
+async function requestPushPermission(){
+  unlockAudio();
+  try{
+    const OS = window._oneSignal;
+    if(!OS) return toast(oneSignalError || 'OneSignal još nije spreman');
+    await OS.Notifications.requestPermission();
+    try{ await OS.User.PushSubscription.optIn(); }catch(e){}
+    for(let i=0;i<12;i++){
+      await new Promise(r=>setTimeout(r,400));
+      if(await saveSubscription(true)) break;
+    }
+    updateNotifButtons();
+    updateSetupVisibility();
+    const { granted } = getSubInfo();
+    toast(granted ? '✅ Notifikacije uključene' : 'Dozvola nije data — proveri podešavanja telefona');
+  }catch(e){ toast('Greška: ' + e.message); }
+}
+
+async function refreshSubscription(){
+  const ok = await saveSubscription(true);
+  updateNotifButtons();
+  updateSetupVisibility();
+  toast(ok ? '✅ Pretplata aktivna i upisana' : 'Pretplata još nije spremna');
+}
+
+function updateNotifButtons(){
   const b1 = $('btnEnablePush');
-  if (b1) {
-    if (granted) {
-      b1.textContent = '✅ Notifikacije su UKLJUČENE';
-      b1.disabled = true;
-    } else {
-      b1.textContent = '🔔 UKLJUČI ZVUČNE NOTIFIKACIJE';
-      b1.disabled = false;
-    }
+  if(b1){
+    const { granted } = getSubInfo();
+    b1.style.display = granted ? 'none' : 'block';
+    b1.textContent = '🔔 UKLJUČI ZVUČNE NOTIFIKACIJE';
   }
-
   const b2 = $('btnInstallPwa');
-  if (b2) {
-    if (isStandalone()) {
-      b2.textContent = '✅ Aplikacija je INSTALIRANA';
-      b2.disabled = true;
-    } else {
-      b2.textContent = '📲 INSTALIRAJ APLIKACIJU (zub ikona)';
-      b2.disabled = false;
-    }
+  if(b2){
+    b2.style.display = isStandalone() ? 'none' : 'block';
+    b2.textContent = '📲 INSTALIRAJ APLIKACIJU (zub ikona)';
   }
-
   const st = $('pushStatus');
-  if (st) {
-    if (id && granted) {
-      st.innerHTML = `<div class="ok-box">✅ Uređaj je pretplaćen! ID pretplate: ${esc(id)}</div>`;
-    } else if (granted) {
-      st.innerHTML = `<div class="err">Dozvola data, ali pretplata još nije gotova. Klikni OSVEŽI STATUS PRETPLATE.</div>`;
-    } else {
-      st.innerHTML = `<div style="color:#64748b;font-size:14px">Status: nije pretplaćen (klikni dugme gore i dozvoli notifikacije).</div>`;
-    }
+  if(st){
+    const { granted, id } = getSubInfo();
+    if(id && granted) st.innerHTML = `<div class="ok-box">✅ Uređaj je pretplaćen</div>`;
+    else if(granted) st.innerHTML = `<div class="err">Dozvola data, ali pretplata još nije gotova. Klikni OSVEŽI STATUS.</div>`;
+    else st.innerHTML = `<div style="color:#64748b;font-size:14px">Status: nije pretplaćen.</div>`;
   }
 }
 
-function show(view, params = {}) {
-  if (state.view !== view) state.history.push({ view: state.view, params: state.params });
-  state.view = view;
-  state.params = params;
-  render();
-}
-function goBack() {
-  const prev = state.history.pop();
-  if (prev) { state.view = prev.view; state.params = prev.params; render(); }
-}
-function openAdmin() {
-  if (state.adminAuthed) { show('admin_home'); return; }
-  show('admin_pin');
-}
-function openModal(html) {
-  $('modalRoot').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;
-}
-function closeModal() { $('modalRoot').innerHTML = ''; }
+/* Setup kartica se prikazuje samo ako nešto treba: nije instalirano, nema dozvole za notifikacije, ili je greška. */
+function updateSetupVisibility(){
+  const el = $('setupCard'); if(!el) return;
+  const { granted } = getSubInfo();
+  const needsSetup = !isStandalone() || !granted || !!oneSignalError;
+  if(!needsSetup){ el.style.display='none'; return; }
 
-function render() {
-  const main = $('main'), backBtn = $('backBtn'), title = $('title');
-  backBtn.style.display = (state.history.length > 0 && state.view !== 'home') ? 'inline-block' : 'none';
-
-  const views = {
-    home: renderHome,
-    enter: renderEnter,
-    patient_detail: renderPatientDetail,
-    preview: renderPreview,
-    manager: renderManager,
-    finance: renderFinance,
-    reservation_edit: renderReservationEdit,
-    admin_pin: renderAdminPin,
-    admin_home: renderAdminHome,
-    admin_patients: renderAdminPatients,
-    admin_services: renderAdminServices,
-    admin_hours: renderAdminHours,
-    admin_settings: renderAdminSettings,
-    admin_logs: renderAdminLogs,
-  };
-  const fn = views[state.view] || renderHome;
-  fn(main, title);
-}
-
-function renderHome(main, title) {
-  title.textContent = 'PJERO';
-  main.innerHTML = `
-    <div class="home-wrap">
-      <h2 class="home-title">PJERO</h2>
-      <p class="home-sub">Zakazivanje termina</p>
-
-      <div class="setup-card">
-        <h3>📲 Telefon i zvučne notifikacije</h3>
-        <p>Prvo instaliraj aplikaciju (zub ikona), otvori je sa početnog ekrana, zatim uključi notifikacije i dozvoli ih.</p>
-        <button id="btnInstallPwa" class="setup-btn alt" onclick="installPwa()">📲 INSTALIRAJ APLIKACIJU (zub ikona)</button>
-        <button id="btnEnablePush" class="setup-btn" onclick="requestPushPermission()">🔔 UKLJUČI ZVUČNE NOTIFIKACIJE</button>
-        <button class="setup-btn alt" onclick="refreshSubscription()">🔄 OSVEŽI STATUS PRETPLATE</button>
-        <div id="pushStatus" style="margin-top:8px"></div>
-      </div>
-
-      <button class="btn big-btn" onclick="show('enter')">✏️ UNESI</button>
-      <button class="btn big-btn" onclick="show('preview')">📅 PREGLED</button>
-      <button class="btn sec big-btn" onclick="show('finance')">💰 FINANSIJE</button>
-    </div>
-  `;
+  el.style.display = 'block';
+  if(!el.querySelector('#btnInstallPwa')){
+    el.innerHTML = `
+      <h3>📲 Podešavanje</h3>
+      <p>Instaliraj aplikaciju i uključi notifikacije da bi sve radilo kako treba.</p>
+      <button id="btnInstallPwa" class="setup-btn alt" onclick="installPwa()">📲 INSTALIRAJ APLIKACIJU (zub ikona)</button>
+      <button id="btnEnablePush" class="setup-btn" onclick="requestPushPermission()">🔔 UKLJUČI ZVUČNE NOTIFIKACIJE</button>
+      <button class="setup-btn alt" onclick="refreshSubscription()">🔄 OSVEŽI STATUS PRETPLATE</button>
+      <div id="pushStatus" style="margin-top:8px"></div>
+      ${oneSignalError ? `<div class="err" style="margin-top:8px">${esc(oneSignalError)}</div>` : ''}
+    `;
+  }
   updateNotifButtons();
 }
 
-function renderEnter(main, title) {
-  title.textContent = 'Unesi';
-  main.innerHTML = `
+/* ===== SETTINGS ===== */
+async function loadPjeroSettings(){
+  try{
+    const { data } = await db.from('pjero_settings').select();
+    state.settings = Object.fromEntries((data||[]).map(x=>[x.key,x.value]));
+  }catch(e){ state.settings = state.settings || {}; }
+}
+
+/* ===== NAVIGACIJA ===== */
+function show(v, p={}){
+  if(state.view !== v) state.history.push({ view:state.view, params:state.params });
+  state.view = v; state.params = p;
+  render();
+}
+function goBack(){ const prev = state.history.pop(); if(prev){ state.view = prev.view; state.params = prev.params; render(); } }
+
+function openAdmin(){
+  if(state.adminAuthed){ show('admin_home'); return; }
+  show('admin_pin');
+}
+function openModal(h){ $('modalRoot').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${h}</div></div>`; }
+function closeModal(){ $('modalRoot').innerHTML=''; }
+
+function render(){
+  const main=$('main'), backBtn=$('backBtn'), title=$('title');
+  backBtn.style.display = (state.history.length>0 && !['home'].includes(state.view)) ? 'inline-block' : 'none';
+  const views = {
+    home: renderHome, enter: renderEnter, patient_detail: renderPatientDetail,
+    preview: renderPreview, manager: renderManager, finance: renderFinance,
+    reservation_edit: renderReservationEdit,
+    admin_pin: renderAdminPin, admin_home: renderAdminHome,
+    admin_patients: renderAdminPatients, admin_services: renderAdminServices,
+    admin_hours: renderAdminHours, admin_settings: renderAdminSettings,
+    admin_logs: renderAdminLogs
+  };
+  (views[state.view] || renderHome)(main, title);
+}
+
+/* ===== HOME ===== */
+function renderHome(main, title){
+  title.textContent = 'PJERO';
+  main.innerHTML=`
+    <div class="home-wrap">
+      <h2 class="home-title">PJERO</h2>
+      <p class="home-sub">Zakazivanje termina</p>
+      <div id="setupCard" class="setup-card" style="display:none"></div>
+      <button class="btn big-btn" onclick="show('enter')">✏️ UNESI</button>
+      <button class="btn big-btn" onclick="show('preview')">📅 PREGLED</button>
+      <button class="btn sec big-btn" onclick="show('finance')">💰 FINANSIJE</button>
+    </div>`;
+  updateSetupVisibility();
+}
+
+/* ===== UNESI ===== */
+function renderEnter(main, title){
+  title.textContent='Unesi';
+  main.innerHTML=`
     <input id="searchInput" type="text" placeholder="Traži ime, prezime ili telefon..." autofocus oninput="searchPatients(this.value)">
     <button class="btn" onclick="openNewPatientModal()">➕ Dodaj novog pacijenta</button>
-    <div id="searchResults"><div class="empty">Učitavanje...</div></div>
-  `;
+    <div id="searchResults"><div class="empty">Učitavanje...</div></div>`;
   searchPatients('');
 }
 
-async function searchPatients(q) {
-  const el = $('searchResults');
-  if (!el) return;
-  if (!db) { el.innerHTML = '<div class="err">Baza nije povezana</div>'; return; }
-  const { data, error } = await db.from('pjero_patients')
-    .select('*')
+async function searchPatients(q){
+  const el=$('searchResults'); if(!el) return;
+  const { data, error } = await db.from('pjero_patients').select('*')
     .or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,phone.ilike.%${q}%`)
-    .order('last_name')
-    .limit(100);
-  if (error) { el.innerHTML = `<div class="err">Greška: ${esc(error.message)}</div>`; return; }
-  if (!data || !data.length) { el.innerHTML = `<div class="empty">Nema pacijenata. Klikni "Dodaj novog pacijenta".</div>`; return; }
-  el.innerHTML = data.map(p => `
+    .order('last_name').limit(100);
+  if(error){ el.innerHTML=`<div class="err">Greška: ${esc(error.message)}</div>`; return; }
+  if(!data?.length){ el.innerHTML='<div class="empty">Nema pacijenata.</div>'; return; }
+  el.innerHTML=data.map(p=>`
     <div class="list-item" onclick="show('patient_detail',{patientId:'${p.id}'})">
       <div class="info">
         <strong>${esc(p.first_name)} ${esc(p.last_name)}</strong>
-        <small>${esc(p.phone || '')} ${p.city ? '· ' + esc(p.city) : ''}</small>
+        <small>${esc(p.phone||'')} ${p.city?'· '+esc(p.city):''}</small>
       </div>
       <span style="color:#94a3b8;font-size:22px">›</span>
-    </div>
-  `).join('');
+    </div>`).join('');
 }
 
-function openNewPatientModal() {
-  openModal(`
-    <h2>Novi pacijent</h2>
+function openNewPatientModal(){
+  openModal(`<h2>Novi pacijent</h2>
     <label>Ime *</label><input id="mFirst">
     <label>Prezime *</label><input id="mLast">
     <label>Telefon</label><input id="mPhone" type="tel">
@@ -602,1057 +478,849 @@ function openNewPatientModal() {
     <div class="row">
       <button class="btn sec" onclick="closeModal()">Otkaži</button>
       <button class="btn" onclick="saveNewPatient()">Sačuvaj</button>
-    </div>
-  `);
-  setTimeout(() => $('mFirst')?.focus(), 50);
+    </div>`);
+  setTimeout(()=>$('mFirst')?.focus(), 50);
 }
 
-async function saveNewPatient() {
-  const first_name = $('mFirst').value.trim();
-  const last_name = $('mLast').value.trim();
-  if (!first_name || !last_name) return toast('Ime i prezime su obavezni');
+async function saveNewPatient(){
+  const first=$('mFirst').value.trim(), last=$('mLast').value.trim();
+  if(!first||!last) return toast('Ime i prezime obavezni');
   const { data, error } = await db.from('pjero_patients').insert({
-    first_name, last_name,
-    phone: $('mPhone').value.trim() || null,
-    city: $('mCity').value.trim() || null,
-    note: $('mNote').value.trim() || null,
+    first_name:first, last_name:last,
+    phone:$('mPhone').value.trim()||null,
+    city:$('mCity').value.trim()||null,
+    note:$('mNote').value.trim()||null
   }).select().single();
-  if (error) return toast('Greška: ' + error.message);
-  closeModal();
-  toast('Pacijent dodat');
-  show('patient_detail', { patientId: data.id });
+  if(error) return toast('Greška: '+error.message);
+  closeModal(); toast('Pacijent dodat');
+  show('patient_detail', { patientId:data.id });
 }
 
-async function renderPatientDetail(main, title) {
+/* ===== PACIJENT DETALJI ===== */
+function historyHtmlItem(h, patientId){
+  const note = (h.note||'');
+  return `
+    <div class="card">
+      <div class="flex-line">
+        <div style="flex:1">
+          <p style="margin:0;font-weight:600;color:#1f2937">${esc(note)}</p>
+          ${h.chair_label ? `<p style="margin:3px 0 0;color:#475569;font-size:13px">${resIcon()} ${esc(h.chair_label)}</p>` : ''}
+          ${Number(h.charged_amount)>0 ? `<p style="margin:4px 0 0;color:#166534;font-weight:800;font-size:15px">💰 Naplaćeno: ${money(h.charged_amount)}</p>` : ''}
+          <small style="color:#94a3b8">${fmtDateTime(h.created_at)}</small>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="icon-btn" onclick="openEditHistoryItemModal('${h.id}','${patientId}')">✏️</button>
+          <button class="icon-btn" onclick="deleteHistoryItem('${h.id}','${patientId}')">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function renderPatientDetail(main, title){
   const id = state.params.patientId;
-  title.textContent = 'Pacijent';
-  main.innerHTML = `<div class="empty">Učitavanje...</div>`;
+  title.textContent='Pacijent';
+  main.innerHTML='<div class="empty">Učitavanje...</div>';
 
-  const { data: p, error } = await db.from('pjero_patients').select().eq('id', id).single();
-  if (error || !p) { main.innerHTML = `<div class="err">Pacijent nije nađen</div>`; return; }
-  const { data: hist } = await db.from('pjero_patient_history')
-    .select().eq('patient_id', id).order('created_at', { ascending: false });
+  const { data:p, error } = await db.from('pjero_patients').select().eq('id', id).single();
+  if(error||!p){ main.innerHTML='<div class="err">Pacijent nije nađen</div>'; return; }
+  const { data:hist } = await db.from('pjero_patient_history').select().eq('patient_id', id).order('created_at', {ascending:false});
 
-  main.innerHTML = `
+  main.innerHTML=`
     <div class="card">
       <div class="flex-line">
         <div>
           <h3>${esc(p.first_name)} ${esc(p.last_name)}</h3>
-          ${p.phone ? `<p>📞 ${esc(p.phone)}</p>` : ''}
-          ${p.city ? `<p>📍 ${esc(p.city)}</p>` : ''}
-          ${p.note ? `<p>📝 ${esc(p.note)}</p>` : ''}
+          ${p.phone?`<p>📞 ${esc(p.phone)}</p>`:''}
+          ${p.city?`<p>📍 ${esc(p.city)}</p>`:''}
+          ${p.note?`<p>📝 ${esc(p.note)}</p>`:''}
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-          <button class="corner-btn" onclick="openHistoryModal('${p.id}')">📜 Istorija (${hist?.length || 0})</button>
+          <button class="corner-btn" onclick="openHistoryModal('${p.id}')">📜 Istorija (${hist?.length||0})</button>
           <button class="corner-btn" onclick="openEditPatientModal('${p.id}')">✏️ Uredi</button>
         </div>
       </div>
     </div>
-
     <button class="btn" onclick="show('reservation_edit',{patientId:'${p.id}'})">➕ Dodaj rezervaciju</button>
     <button class="btn sec" onclick="openAddHistoryModal('${p.id}')">📝 Upiši napomenu u istoriju</button>
-
     <div class="section-title">Zadnje iz istorije</div>
-    ${(hist && hist.length) ? hist.slice(0, 5).map(h => `
-      <div class="card">
-        <div class="flex-line">
-          <div style="flex:1">
-            <p style="margin:0;font-weight:600;color:#1f2937">${esc(h.note)}</p>
-            ${Number(h.charged_amount) > 0 ? `<p style="margin:4px 0 0;color:#166534;font-weight:800;font-size:15px">💰 Naplaćeno: ${money(h.charged_amount)}</p>` : ''}
-            <small style="color:#94a3b8">${fmtDateTime(h.created_at)}</small>
-          </div>
-          <div style="display:flex;gap:6px">
-            <button class="icon-btn" onclick="openEditHistoryItemModal('${h.id}','${p.id}')" title="Uredi zapis">✏️</button>
-            <button class="icon-btn" onclick="deleteHistoryItem('${h.id}','${p.id}')" title="Obriši zapis">🗑️</button>
-          </div>
-        </div>
-      </div>
-    `).join('') : `<div class="empty">Nema napomena u istoriji.</div>`}
+    ${(hist&&hist.length)?hist.slice(0,5).map(h=>historyHtmlItem(h, p.id)).join(''):'<div class="empty">Nema napomena u istoriji.</div>'}
   `;
 }
 
-async function openEditPatientModal(id) {
-  const { data: p } = await db.from('pjero_patients').select().eq('id', id).single();
-  openModal(`
-    <h2>Uredi pacijenta</h2>
+async function openEditPatientModal(id){
+  const { data:p } = await db.from('pjero_patients').select().eq('id', id).single();
+  openModal(`<h2>Uredi pacijenta</h2>
     <label>Ime *</label><input id="mFirst" value="${esc(p.first_name)}">
     <label>Prezime *</label><input id="mLast" value="${esc(p.last_name)}">
-    <label>Telefon</label><input id="mPhone" value="${esc(p.phone || '')}">
-    <label>Grad</label><input id="mCity" value="${esc(p.city || '')}">
-    <label>Napomena</label><textarea id="mNote" rows="2">${esc(p.note || '')}</textarea>
+    <label>Telefon</label><input id="mPhone" value="${esc(p.phone||'')}">
+    <label>Grad</label><input id="mCity" value="${esc(p.city||'')}">
+    <label>Napomena</label><textarea id="mNote" rows="2">${esc(p.note||'')}</textarea>
     <div class="row">
       <button class="btn sec" onclick="closeModal()">Otkaži</button>
       <button class="btn" onclick="saveEditPatient('${id}')">Sačuvaj</button>
-    </div>
-  `);
+    </div>`);
 }
 
-async function saveEditPatient(id) {
-  const first_name = $('mFirst').value.trim();
-  const last_name = $('mLast').value.trim();
-  if (!first_name || !last_name) return toast('Ime i prezime obavezni');
+async function saveEditPatient(id){
+  const first=$('mFirst').value.trim(), last=$('mLast').value.trim();
+  if(!first||!last) return toast('Ime i prezime obavezni');
   const { error } = await db.from('pjero_patients').update({
-    first_name, last_name,
-    phone: $('mPhone').value.trim() || null,
-    city: $('mCity').value.trim() || null,
-    note: $('mNote').value.trim() || null,
+    first_name:first, last_name:last,
+    phone:$('mPhone').value.trim()||null,
+    city:$('mCity').value.trim()||null,
+    note:$('mNote').value.trim()||null
   }).eq('id', id);
-  if (error) return toast('Greška: ' + error.message);
+  if(error) return toast('Greška: '+error.message);
   closeModal(); toast('Sačuvano'); render();
 }
 
-function openAddHistoryModal(patientId) {
-  openModal(`
-    <h2>Nova napomena u istoriju</h2>
-    <textarea id="mHistNote" rows="4" placeholder="Npr. urađena kontrola, vađenje zuba..."></textarea>
+function openAddHistoryModal(patientId){
+  openModal(`<h2>Nova napomena u istoriju</h2>
+    <textarea id="hNote" rows="3" placeholder="Npr. urađena kontrola, vađenje zuba..."></textarea>
     <label>Naplaćeno (opciono)</label>
-    <input id="mHistCharged" type="number" step="0.01" min="0" value="0">
+    <input id="hAmount" type="number" step="0.01" min="0" value="0">
+    <label>${esc(resLabel())}</label>
+    <select id="hChair">
+      <option value="">— bez —</option>
+      ${chairsList().map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+    </select>
     <div class="row">
       <button class="btn sec" onclick="closeModal()">Otkaži</button>
       <button class="btn" onclick="saveHistoryNote('${patientId}')">Sačuvaj</button>
-    </div>
-  `);
+    </div>`);
 }
 
-async function saveHistoryNote(patientId) {
-  const note = $('mHistNote').value.trim();
-  if (!note) return toast('Unesi napomenu');
-  const amt = parseFloat($('mHistCharged')?.value) || 0;
+async function saveHistoryNote(patientId){
+  const note=$('hNote').value.trim();
+  if(!note) return toast('Unesi napomenu');
+  const amt = parseFloat($('hAmount')?.value)||0;
+  const chair = $('hChair')?.value || null;
   const { error } = await db.from('pjero_patient_history').insert({
-    patient_id: patientId,
-    note,
-    charged_amount: amt
+    patient_id: patientId, note, charged_amount: amt, chair_label: chair
   });
-  if (error) return toast('Greška: ' + error.message);
+  if(error) return toast('Greška: '+error.message);
   closeModal(); toast('Dodato u istoriju'); render();
 }
 
-async function openHistoryModal(patientId) {
-  const { data: hist } = await db.from('pjero_patient_history')
-    .select().eq('patient_id', patientId).order('created_at', { ascending: false });
-  openModal(`
-    <h2>📜 Istorija pacijenta</h2>
-    ${(hist && hist.length) ? hist.map(h => `
-      <div class="card" style="margin-bottom:8px">
-        <div class="flex-line">
-          <div style="flex:1">
-            <p style="margin:0">${esc(h.note)}</p>
-            ${Number(h.charged_amount) > 0 ? `<p style="margin:4px 0 0;color:#166534;font-weight:800;font-size:15px">💰 Naplaćeno: ${money(h.charged_amount)}</p>` : ''}
-            <small style="color:#94a3b8">${fmtDateTime(h.created_at)}</small>
-          </div>
-          <div style="display:flex;gap:6px">
-            <button class="icon-btn" onclick="openEditHistoryItemModal('${h.id}','${patientId}')" title="Uredi zapis">✏️</button>
-            <button class="icon-btn" onclick="deleteHistoryItem('${h.id}','${patientId}')" title="Obriši zapis">🗑️</button>
-          </div>
-        </div>
-      </div>
-    `).join('') : `<div class="empty">Nema zapisa.</div>`}
-    <button class="btn sec" onclick="closeModal()">Zatvori</button>
-  `);
+async function openHistoryModal(patientId){
+  const { data:hist } = await db.from('pjero_patient_history').select().eq('patient_id', patientId).order('created_at', {ascending:false});
+  openModal(`<h2>📜 Istorija pacijenta</h2>
+    ${(hist&&hist.length)?hist.map(h=>historyHtmlItem(h, patientId)).join(''):'<div class="empty">Nema zapisa.</div>'}
+    <button class="btn sec" onclick="closeModal()">Zatvori</button>`);
 }
 
-async function openEditHistoryItemModal(historyId, patientId) {
-  const { data, error } = await db.from('pjero_patient_history').select().eq('id', historyId).single();
-  if (error || !data) return toast('Zapis nije nađen');
-  openModal(`
-    <h2>✏️ Uredi zapis u istoriji</h2>
+async function openEditHistoryItemModal(historyId, patientId){
+  const { data } = await db.from('pjero_patient_history').select().eq('id', historyId).single();
+  if(!data) return toast('Zapis nije nađen');
+  openModal(`<h2>✏️ Uredi zapis u istoriji</h2>
     <label>Napomena</label>
-    <textarea id="mEditHistNote" rows="4">${esc(data.note)}</textarea>
+    <textarea id="eNote" rows="3">${esc(data.note||'')}</textarea>
     <label>Naplaćeno (iznos)</label>
-    <input id="mEditHistCharged" type="number" step="0.01" min="0" value="${data.charged_amount || 0}">
+    <input id="eAmount" type="number" step="0.01" value="${data.charged_amount||0}">
+    <label>${esc(resLabel())}</label>
+    <input id="eChair" value="${esc(data.chair_label||'')}">
     <div class="row">
       <button class="btn sec" onclick="openHistoryModal('${patientId}')">Nazad</button>
       <button class="btn" onclick="saveEditHistoryItem('${historyId}','${patientId}')">Sačuvaj</button>
-    </div>
-  `);
-  setTimeout(() => $('mEditHistNote')?.focus(), 50);
+    </div>`);
 }
 
-async function saveEditHistoryItem(historyId, patientId) {
-  const note = $('mEditHistNote').value.trim();
-  if (!note) return toast('Unesi napomenu');
-  const amt = parseFloat($('mEditHistCharged')?.value) || 0;
-
-  const { data: h } = await db.from('pjero_patient_history').select().eq('id', historyId).single();
-
-  if (h?.reservation_id) {
-    await db.from('pjero_reservations').update({ charged_amount: amt }).eq('id', h.reservation_id);
+async function saveEditHistoryItem(historyId, patientId){
+  const note=$('eNote').value.trim();
+  if(!note) return toast('Unesi napomenu');
+  const amt = parseFloat($('eAmount')?.value)||0;
+  const chair = $('eChair')?.value.trim() || null;
+  const { data:h } = await db.from('pjero_patient_history').select().eq('id', historyId).single();
+  if(h?.reservation_id){
+    await db.from('pjero_reservations').update({ charged_amount: amt, chair_label: chair }).eq('id', h.reservation_id);
   }
-
-  const { error } = await db.from('pjero_patient_history').update({
-    note,
-    charged_amount: amt
-  }).eq('id', historyId);
-
-  if (error) return toast('Greška: ' + error.message);
-  toast('Zapis u istoriji ažuriran');
-  render();
-  openHistoryModal(patientId);
+  const { error } = await db.from('pjero_patient_history').update({ note, charged_amount: amt, chair_label: chair }).eq('id', historyId);
+  if(error) return toast('Greška: '+error.message);
+  toast('Ažurirano'); render(); openHistoryModal(patientId);
 }
 
-async function deleteHistoryItem(historyId, patientId) {
-  if (!confirm('Obrisati ovaj zapis iz istorije?')) return;
+async function deleteHistoryItem(historyId, patientId){
+  if(!confirm('Obrisati zapis?')) return;
   const { error } = await db.from('pjero_patient_history').delete().eq('id', historyId);
-  if (error) return toast('Greška: ' + error.message);
-  toast('Zapis obrisan iz istorije');
-  render();
-  if (patientId) openHistoryModal(patientId);
+  if(error) return toast('Greška: '+error.message);
+  toast('Obrisano'); render(); openHistoryModal(patientId);
 }
 
-async function renderPreview(main, title) {
-  title.textContent = 'Pregled';
+/* ===== PREGLED ===== */
+function shiftDay(d){ state.day=new Date(state.day.getTime()+d*86400000); render(); }
+function goToday(){ state.day=new Date(); render(); }
+
+async function renderPreview(){
+  const title=$('title'); title.textContent='Pregled';
+  await loadPjeroSettings();
   const day = state.day;
+  const start=new Date(day.getFullYear(),day.getMonth(),day.getDate());
+  const end=new Date(start.getTime()+86400000);
 
-  main.innerHTML = `
-    <div class="day-bar">
-      <button class="btn sec" onclick="shiftDay(-1)">←</button>
-      <div class="day-title">${fmtDate(day)}</div>
-      <button class="btn sec" onclick="shiftDay(1)">→</button>
-    </div>
-    <div class="row" style="margin-bottom:12px">
-      <button class="btn sec sm" style="flex:0" onclick="goToday()">Danas</button>
-      <button class="btn sec" style="margin:0" onclick="show('manager')">📅 Menadžer</button>
-      <button class="btn sec" style="margin:0" onclick="show('finance')">💰 Finansije</button>
-    </div>
-    <button class="btn" onclick="show('reservation_edit',{startAt:'${new Date(day.getFullYear(),day.getMonth(),day.getDate(),8,0).toISOString()}'})">➕ Nova rezervacija</button>
-    <div class="stats-row" id="statsRow">
-      <div class="stat-chip stat-free">🟢 Slobodno: …</div>
-      <div class="stat-chip stat-busy">🔴 Zauzeto: …</div>
-    </div>
-    <div class="section-title">Raspored dana <small style="font-weight:500;color:#64748b;font-size:13px">(klik = zakazivanje / uređivanje)</small></div>
-    <div id="scheduleGrid" class="schedule-grid"><div class="empty">Učitavanje...</div></div>
-    <button class="btn sec no-print" style="margin-top:16px" onclick="window.print()">🖨️ Štampaj pregled</button>
-  `;
+  $('main').innerHTML='<div class="empty">Učitavanje...</div>';
 
-  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
-  const end = new Date(start.getTime() + 24*60*60*1000);
-
-  const [{ data: reservations, error: rErr }, { data: slots, error: sErr }, { data: settings }] = await Promise.all([
+  const [{ data:res, error:rErr }, { data:slots, error:sErr }, { data:set }] = await Promise.all([
     db.from('pjero_reservations')
       .select('*, patient:pjero_patients(first_name,last_name,phone), service:pjero_services(name)')
       .gte('start_at', start.toISOString())
       .lt('start_at', end.toISOString())
-      .neq('status', 'otkazano')
+      .neq('status','otkazano')
       .order('start_at'),
     db.rpc('pjero_free_slots', { p_day: ymd(day) }),
     db.from('pjero_settings').select().eq('key','slot_minutes')
   ]);
 
-  const slotMin = parseInt(settings?.[0]?.value, 10) || 30;
-
-  if (rErr || sErr) {
-    $('scheduleGrid').innerHTML = `<div class="err">Greška: ${esc((rErr||sErr).message)}</div>`;
-    return;
-  }
+  if(rErr||sErr){ $('main').innerHTML=`<div class="err">Greška: ${esc((rErr||sErr).message)}</div>`; return; }
+  const slotMin = parseInt(set?.[0]?.value, 10) || 30;
 
   const items = [];
-  (reservations || []).forEach(r => {
-    const s = new Date(r.start_at), e = new Date(r.end_at);
-    const dur = Math.max(1, Math.round((e - s) / 60000));
-    items.push({ type: 'busy', start: s, end: e, dur, reservation: r });
+  (res||[]).forEach(r=>{
+    const s=new Date(r.start_at), e=new Date(r.end_at);
+    items.push({ type:'busy', start:s, end:e, dur:Math.max(1, Math.round((e-s)/60000)), reservation:r });
   });
-  (slots || []).forEach(sl => {
-    const s = new Date(sl.slot_start), e = new Date(sl.slot_end);
-    const dur = Math.max(1, Math.round((e - s) / 60000));
-    items.push({ type: 'free', start: s, end: e, dur });
+  (slots||[]).forEach(sl=>{
+    const s=new Date(sl.slot_start), e=new Date(sl.slot_end);
+    items.push({ type:'free', start:s, end:e, dur:Math.max(1, Math.round((e-s)/60000)) });
   });
-  items.sort((a, b) => a.start - b.start);
+  items.sort((a,b)=>a.start-b.start);
 
-  const finalItems = [];
-  for (let i = 0; i < items.length; i++) {
-    const cur = items[i];
-    finalItems.push(cur);
-    if (cur.type === 'busy' && cur.dur < slotMin) {
-      const next = items[i+1];
-      const gapEnd = next ? next.start : new Date(cur.end.getTime() + (slotMin - cur.dur)*60000);
-      const gapMin = Math.round((gapEnd - cur.end) / 60000);
-      if (gapMin >= 5) {
-        finalItems.push({ type: 'free', start: cur.end, end: gapEnd, dur: gapMin, isGap: true });
-      }
+  const finalItems=[];
+  for(let i=0;i<items.length;i++){
+    const cur=items[i]; finalItems.push(cur);
+    if(cur.type==='busy' && cur.dur<slotMin){
+      const next=items[i+1];
+      const gapEnd = next ? next.start : new Date(cur.end.getTime()+(slotMin-cur.dur)*60000);
+      const gapMin = Math.round((gapEnd-cur.end)/60000);
+      if(gapMin>=5) finalItems.push({ type:'free', start:cur.end, end:gapEnd, dur:gapMin });
     }
   }
 
-  const freeCount = finalItems.filter(x => x.type === 'free').length;
-  const busyCount = finalItems.filter(x => x.type === 'busy').length;
-  $('statsRow').innerHTML = `
-    <div class="stat-chip stat-free">🟢 Slobodno: ${freeCount}</div>
-    <div class="stat-chip stat-busy">🔴 Zauzeto: ${busyCount}</div>
-  `;
-
-  const grid = $('scheduleGrid');
-  if (!finalItems.length) {
-    grid.innerHTML = `<div class="empty" style="grid-column:1/-1">Nema termina za ovaj dan (provjeri Admin → Radno vrijeme).</div>`;
-    return;
-  }
-
-  grid.innerHTML = finalItems.map(it => {
-    const tStart = fmtTime(it.start), tEnd = fmtTime(it.end);
-    const durCls = it.dur === 15 ? ' badge-15' : '';
-    if (it.type === 'busy') {
-      const r = it.reservation;
-      const name = `${r.patient?.first_name || ''} ${r.patient?.last_name || ''}`.trim() || 'Nepoznat pacijent';
-      const charged = Number(r.charged_amount) || 0;
-      return `
-        <div class="slot-card slot-busy" onclick="show('reservation_edit',{reservationId:'${r.id}'})">
-          <div class="slot-time">${tStart}–${tEnd} <span class="badge-dur${durCls}">${durLabel(it.dur)}</span></div>
-          <div class="slot-name">${esc(name)}</div>
-          <div class="slot-sub">
-            ${r.service ? esc(r.service.name) : ''}
-            ${r.note ? ' · ' + esc(r.note) : ''}
-            ${r.patient?.phone ? ' · 📞 ' + esc(r.patient.phone) : ''}
-            ${charged > 0 ? `<br>💰 Naplaćeno: <b>${money(charged)}</b>` : ''}
-          </div>
-        </div>`;
-    } else {
-      return `
-        <div class="slot-card slot-free" onclick="show('reservation_edit',{startAt:'${it.start.toISOString()}', duration:'${it.dur}'})">
-          <div class="slot-time">${tStart}–${tEnd} <span class="badge-dur${durCls}">${durLabel(it.dur)}</span></div>
+  $('main').innerHTML=`
+    <div class="day-bar">
+      <button class="btn sec" onclick="shiftDay(-1)">←</button>
+      <div class="day-title">${fmtDate(day)}</div>
+      <button class="btn sec" onclick="shiftDay(1)">→</button>
+    </div>
+    <div class="row no-print" style="margin-bottom:10px">
+      <button class="btn sec sm" style="flex:0" onclick="goToday()">Danas</button>
+      <button class="btn sec sm" style="flex:0" onclick="show('manager')">📅 Menadžer</button>
+      <button class="btn sec sm" style="flex:0" onclick="printDay()">🖨️ Štampaj</button>
+    </div>
+    <button class="btn no-print" onclick="show('reservation_edit',{startAt:'${new Date(day.getFullYear(),day.getMonth(),day.getDate(),8,0).toISOString()}'})">➕ Nova rezervacija</button>
+    <div class="stats-row no-print">
+      <div class="stat-chip stat-free">🟢 Slobodno: ${finalItems.filter(x=>x.type==='free').length}</div>
+      <div class="stat-chip stat-busy">🔴 Zauzeto: ${finalItems.filter(x=>x.type==='busy').length}</div>
+    </div>
+    <div class="schedule-grid">
+      ${finalItems.map(it=>{
+        const tS=fmtTime(it.start), tE=fmtTime(it.end);
+        if(it.type==='busy'){
+          const r=it.reservation;
+          const name=`${r.patient?.first_name||''} ${r.patient?.last_name||''}`.trim()||'Pacijent';
+          const charged=Number(r.charged_amount)||0;
+          return `<div class="slot-card slot-busy" onclick="show('reservation_edit',{reservationId:'${r.id}'})">
+            <div class="slot-time">${tS}–${tE} <span class="badge-dur">${durLabel(it.dur)}</span></div>
+            <div class="slot-name">${esc(name)}</div>
+            <div class="slot-sub">
+              ${r.chair_label ? resIcon()+' '+esc(r.chair_label)+' · ' : ''}
+              ${r.service ? esc(r.service.name) : ''}
+              ${r.note ? ' · '+esc(r.note) : ''}
+              ${r.patient?.phone ? ' · 📞 '+esc(r.patient.phone) : ''}
+              ${charged>0 ? '<br>💰 <b>'+money(charged)+'</b>' : ''}
+            </div>
+          </div>`;
+        }
+        return `<div class="slot-card slot-free" onclick="show('reservation_edit',{startAt:'${it.start.toISOString()}', duration:'${it.dur}'})">
+          <div class="slot-time">${tS}–${tE} <span class="badge-dur">${durLabel(it.dur)}</span></div>
           <div class="slot-sub">🟢 SLOBODNO — klikni</div>
         </div>`;
-    }
-  }).join('');
+      }).join('') || '<div class="empty" style="grid-column:1/-1">Nema termina za ovaj dan.</div>'}
+    </div>`;
 }
 
-function shiftDay(delta) {
-  const d = new Date(state.day);
-  d.setDate(d.getDate() + delta);
-  state.day = d;
-  render();
-}
-function goToday() {
-  state.day = new Date();
-  render();
-}
+/* ===== MENADŽER ===== */
+async function renderManager(){
+  $('title').textContent='Menadžer';
+  await loadPjeroSettings();
+  $('main').innerHTML='<div class="empty">Učitavanje...</div>';
+  const startDay=new Date(); startDay.setHours(0,0,0,0);
+  const endRange=new Date(startDay.getTime()+(state.mgrDays+1)*86400000);
 
-function dateAtTime(dayDate, hhmm) {
-  const [h, m] = hhmm.split(':').map(Number);
-  return new Date(dayDate.getFullYear(), dayDate.getMonth(), dayDate.getDate(), h, m, 0, 0);
-}
+  const { data:res, error } = await db.from('pjero_reservations')
+    .select('*, patient:pjero_patients(first_name,last_name,phone), service:pjero_services(name)')
+    .gte('start_at', startDay.toISOString())
+    .lt('start_at', endRange.toISOString())
+    .neq('status','otkazano')
+    .order('start_at');
+  if(error){ $('main').innerHTML=`<div class="err">${esc(error.message)}</div>`; return; }
 
-async function renderManager(main, title) {
-  title.textContent = 'Menadžer termina';
-  main.innerHTML = `<div class="empty">Učitavanje rasporeda za naredne dane...</div>`;
+  let total=0;
+  const byDay={};
+  (res||[]).forEach(r=>{
+    const k=ymd(new Date(r.start_at));
+    if(!byDay[k]) byDay[k]={ items:[], total:0 };
+    byDay[k].items.push(r);
+    byDay[k].total += (Number(r.charged_amount)||0);
+    total += (Number(r.charged_amount)||0);
+  });
+  const keys=Object.keys(byDay).sort();
 
-  const today = new Date();
-  const startDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const daysCount = state.mgrDays || 14;
-  const endRange = new Date(startDay.getTime() + (daysCount + 1) * 86400000);
-
-  const [{ data: wh, error: whErr }, { data: reservations, error: rErr }, { data: settings }] = await Promise.all([
-    db.from('pjero_working_hours').select().eq('active', true),
-    db.from('pjero_reservations')
-      .select('*, patient:pjero_patients(first_name,last_name,phone), service:pjero_services(name)')
-      .gte('start_at', startDay.toISOString())
-      .lt('start_at', endRange.toISOString())
-      .neq('status', 'otkazano')
-      .order('start_at'),
-    db.from('pjero_settings').select().eq('key', 'slot_minutes')
-  ]);
-
-  if (whErr || rErr) {
-    main.innerHTML = `<div class="err">Greška: ${esc((whErr || rErr).message)}</div>`;
-    return;
-  }
-
-  const slotMin = parseInt(settings?.[0]?.value, 10) || 30;
-  const workingHours = wh || [];
-  const allRes = reservations || [];
-
-  let totalCharged = 0;
-
-  const daysData = [];
-  for (let i = 0; i < daysCount; i++) {
-    const d = new Date(startDay.getTime() + i * 86400000);
-    const dow = d.getDay();
-    const shifts = workingHours.filter(w => Number(w.day_of_week) === dow);
-    if (!shifts.length) continue;
-
-    const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    const dayEnd = new Date(dayStart.getTime() + 86400000);
-    const dayRes = allRes.filter(r => {
-      const rs = new Date(r.start_at);
-      return rs >= dayStart && rs < dayEnd;
-    });
-
-    const dayCharged = dayRes.reduce((s, r) => s + (Number(r.charged_amount) || 0), 0);
-    totalCharged += dayCharged;
-
-    const slots = [];
-    shifts.sort((a,b) => a.start_time.localeCompare(b.start_time));
-    shifts.forEach(w => {
-      let cur = dateAtTime(d, w.start_time.slice(0,5));
-      const end = dateAtTime(d, w.end_time.slice(0,5));
-      while (cur.getTime() + slotMin * 60000 <= end.getTime()) {
-        const s = new Date(cur);
-        const e = new Date(cur.getTime() + slotMin * 60000);
-        const overlap = dayRes.some(r => {
-          const rs = new Date(r.start_at), re = new Date(r.end_at);
-          return rs < e && re > s;
-        });
-        if (!overlap) slots.push({ start: s, end: e });
-        cur = new Date(cur.getTime() + slotMin * 60000);
-      }
-    });
-
-    daysData.push({ date: d, slots, reservations: dayRes, charged: dayCharged });
-  }
-
-  state.mgrData = daysData;
-
-  main.innerHTML = `
-    <div class="row" style="margin-bottom:12px">
-      <button class="btn sec sm" style="flex:0" onclick="show('preview')">← Pregled dana</button>
-      <button class="btn" style="margin:0" onclick="show('finance')">💰 Finansije / Troškovi</button>
+  $('main').innerHTML=`
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn sec sm" onclick="show('preview')">← Pregled</button>
+      <button class="btn sec sm" onclick="show('finance')">💰 Finansije / Troškovi</button>
     </div>
     <div class="ok-box" style="margin-bottom:12px;background:#e0f2fe;color:#075985;border:1.5px solid #0ea5e9">
-      💰 Ukupno naplaćeno u narednih ${daysCount} dana: <b>${money(totalCharged)}</b>
+      💰 Ukupno naplaćeno (${state.mgrDays} dana): <b>${money(total)}</b>
     </div>
-    <p style="color:#64748b;font-size:14px;margin:0 0 14px">
-      Narednih <b>${daysCount} dana</b>: klikni zeleni termin da odmah zakažeš, ili crveni za detalje.
-    </p>
-    <div id="mgrList"></div>
-  `;
-
-  const listEl = $('mgrList');
-  if (!daysData.length) {
-    listEl.innerHTML = `<div class="empty">Nema radnih dana u narednih ${daysCount} dana. Podesi radno vrijeme u Admin panelu.</div>`;
-    return;
-  }
-
-  listEl.innerHTML = daysData.map(dd => {
-    const dateLabel = dd.date.toLocaleDateString('bs-BA', {weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'});
-    const freeCount = dd.slots.length;
-    const busyCount = dd.reservations.length;
-    const slotsHtml = freeCount
-      ? dd.slots.map(s => `
-          <span class="mgr-chip" onclick="show('reservation_edit',{startAt:'${s.start.toISOString()}', duration:'${slotMin}'})">${fmtTime(s.start)}</span>
-        `).join('')
-      : `<span style="color:#94a3b8;font-size:14px">Nema slobodnih termina</span>`;
-
-    const busyHtml = busyCount
-      ? dd.reservations.map(r => {
-          const name = `${r.patient?.first_name || ''} ${r.patient?.last_name || ''}`.trim() || 'Pacijent';
-          const dur = Math.round((new Date(r.end_at) - new Date(r.start_at)) / 60000);
-          const charged = Number(r.charged_amount) || 0;
-          return `
-            <div class="mgr-busy" onclick="show('reservation_edit',{reservationId:'${r.id}'})">
-              🔴 <b>${fmtTime(r.start_at)}–${fmtTime(r.end_at)}</b> (${durLabel(dur)}) · ${esc(name)}
-              ${r.patient?.phone ? ' · 📞 ' + esc(r.patient.phone) : ''}
-              ${charged > 0 ? ` · 💰 <b>${money(charged)}</b>` : ''}
-            </div>`;
-        }).join('')
-      : '';
-
-    return `
+    ${keys.map(k=>`
       <div class="mgr-day">
         <div class="flex-line">
-          <div>
-            <h3>${esc(dateLabel)}</h3>
-            <div class="mgr-meta">
-              🟢 Slobodno: <b>${freeCount}</b> · 🔴 Zauzeto: <b>${busyCount}</b>
-              ${dd.charged > 0 ? ` · 💰 Naplaćeno: <b>${money(dd.charged)}</b>` : ''}
-            </div>
-          </div>
-          <button class="corner-btn" onclick="state.day = new Date('${dd.date.toISOString()}'); show('preview')">Otvori dan</button>
+          <h3>${new Date(k+'T00:00:00').toLocaleDateString('bs-BA',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})}</h3>
+          <div style="font-weight:900;color:#166534">${money(byDay[k].total)}</div>
         </div>
-        ${busyHtml}
-        <div class="mgr-chips">${slotsHtml}</div>
-      </div>
-    `;
-  }).join('');
+        ${byDay[k].items.map(r=>{
+          const dur=Math.round((new Date(r.end_at)-new Date(r.start_at))/60000);
+          return `<div class="mgr-busy" onclick="show('reservation_edit',{reservationId:'${r.id}'})">
+            <b>${fmtTime(r.start_at)}–${fmtTime(r.end_at)}</b> (${durLabel(dur)}) · ${esc(r.patient?.first_name||'')} ${esc(r.patient?.last_name||'')}
+            ${r.chair_label ? '· '+resIcon()+' '+esc(r.chair_label) : ''}
+            ${r.service ? '· '+esc(r.service.name) : ''}
+            ${Number(r.charged_amount)>0 ? '· 💰 '+money(r.charged_amount) : ''}
+          </div>`;
+        }).join('')}
+      </div>`).join('') || '<div class="empty">Nema rezervacija.</div>'}
+  `;
 }
 
-/* ================= FINANSIJE ================= */
-function getFinRange() {
-  const now = new Date();
-  if (state.finPeriod === 'today') {
-    const s = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const e = new Date(s.getTime() + 86400000);
-    return { start: s, end: e };
-  }
-  if (state.finPeriod === 'year') {
-    const s = new Date(now.getFullYear(), 0, 1);
-    const e = new Date(now.getFullYear() + 1, 0, 1);
-    return { start: s, end: e };
-  }
-  if (state.finPeriod === 'custom' && state.finFrom && state.finTo) {
-    const s = new Date(state.finFrom + 'T00:00:00');
-    const e = new Date(state.finTo + 'T00:00:00');
-    e.setDate(e.getDate() + 1);
-    return { start: s, end: e };
-  }
-  // default month
-  const s = new Date(now.getFullYear(), now.getMonth(), 1);
-  const e = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  return { start: s, end: e };
-}
+/* ===== FINANSIJE ===== */
+function setFinPeriod(p){ state.finPeriod=p; render(); }
 
-async function renderFinance(main, title) {
-  title.textContent = '💰 Finansije';
-  const { start, end } = getFinRange();
-  const startDateStr = ymd(start);
-  const endDateStr = ymd(new Date(end.getTime() - 86400000));
+async function renderFinance(){
+  $('title').textContent='💰 Finansije';
+  const now=new Date();
+  let start, end;
+  if(state.finPeriod==='today'){ start=new Date(now.getFullYear(),now.getMonth(),now.getDate()); end=new Date(start.getTime()+86400000); }
+  else if(state.finPeriod==='year'){ start=new Date(now.getFullYear(),0,1); end=new Date(now.getFullYear()+1,0,1); }
+  else { start=new Date(now.getFullYear(),now.getMonth(),1); end=new Date(now.getFullYear(),now.getMonth()+1,1); }
+  const sStr=ymd(start), eStr=ymd(new Date(end.getTime()-86400000));
 
-  main.innerHTML = `
+  $('main').innerHTML=`
     <div class="fin-tabs">
       <button class="fin-tab ${state.finPeriod==='today'?'active':''}" onclick="setFinPeriod('today')">Danas</button>
-      <button class="fin-tab ${state.finPeriod==='month'?'active':''}" onclick="setFinPeriod('month')">Ovaj mjesec</button>
-      <button class="fin-tab ${state.finPeriod==='year'?'active':''}" onclick="setFinPeriod('year')">Ova godina</button>
-      <button class="fin-tab ${state.finPeriod==='custom'?'active':''}" onclick="setFinPeriod('custom')">Od–Do</button>
+      <button class="fin-tab ${state.finPeriod==='month'?'active':''}" onclick="setFinPeriod('month')">Mjesec</button>
+      <button class="fin-tab ${state.finPeriod==='year'?'active':''}" onclick="setFinPeriod('year')">Godina</button>
     </div>
-    ${state.finPeriod==='custom' ? `
-      <div class="row" style="margin-bottom:12px">
-        <div>
-          <label>Od</label>
-          <input id="finFromInput" type="date" value="${state.finFrom || ymd(start)}">
-        </div>
-        <div>
-          <label>Do</label>
-          <input id="finToInput" type="date" value="${state.finTo || ymd(new Date())}">
-        </div>
-      </div>
-      <button class="btn sec sm" onclick="applyCustomFinRange()">Primijeni period</button>
-    ` : ''}
-    <div id="finBody"><div class="empty">Učitavanje...</div></div>
-  `;
+    <div id="finBody"><div class="empty">Učitavanje...</div></div>`;
 
-  const [{ data: reservations, error: rErr }, { data: expenses, error: eErr }] = await Promise.all([
-    db.from('pjero_reservations')
-      .select('*, patient:pjero_patients(first_name,last_name), service:pjero_services(name)')
-      .gte('start_at', start.toISOString())
-      .lt('start_at', end.toISOString())
-      .neq('status', 'otkazano')
-      .order('start_at'),
-    db.from('pjero_expenses')
-      .select()
-      .gte('expense_date', startDateStr)
-      .lte('expense_date', endDateStr)
-      .order('expense_date', { ascending: false })
+  const [{ data:reservations, error:rErr }, { data:expenses, error:eErr }] = await Promise.all([
+    db.from('pjero_reservations').select('*, patient:pjero_patients(first_name,last_name)')
+      .gte('start_at', start.toISOString()).lt('start_at', end.toISOString()).neq('status','otkazano').order('start_at'),
+    db.from('pjero_expenses').select().gte('expense_date', sStr).lte('expense_date', eStr).order('expense_date', {ascending:false})
   ]);
 
-  const body = $('finBody');
-  if (rErr || eErr) {
-    body.innerHTML = `<div class="err">Greška: ${esc((rErr||eErr).message)}</div>`;
-    return;
-  }
+  const body=$('finBody');
+  if(rErr||eErr){ body.innerHTML=`<div class="err">Greška: ${esc((rErr||eErr).message)}</div>`; return; }
 
-  const totalIncome = (reservations || []).reduce((s, r) => s + (Number(r.charged_amount) || 0), 0);
-  const totalExpense = (expenses || []).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  const profit = totalIncome - totalExpense;
+  const inc = (reservations||[]).reduce((s,r)=>s+(Number(r.charged_amount)||0), 0);
+  const exp = (expenses||[]).reduce((s,e)=>s+(Number(e.amount)||0), 0);
+  const prof = inc - exp;
 
-  // Grupisanje prihoda po danu
   const byDay = {};
-  (reservations || []).forEach(r => {
-    const amt = Number(r.charged_amount) || 0;
-    if (amt <= 0) return;
-    const key = ymd(new Date(r.start_at));
-    if (!byDay[key]) byDay[key] = { total: 0, items: [] };
-    byDay[key].total += amt;
-    byDay[key].items.push(r);
+  (reservations||[]).forEach(r=>{
+    const amt=Number(r.charged_amount)||0; if(amt<=0) return;
+    const k=ymd(new Date(r.start_at));
+    if(!byDay[k]) byDay[k]={ total:0, items:[] };
+    byDay[k].total += amt; byDay[k].items.push(r);
   });
-  const dayKeys = Object.keys(byDay).sort().reverse();
+  const dayKeys=Object.keys(byDay).sort().reverse();
 
-  body.innerHTML = `
+  body.innerHTML=`
     <div class="fin-cards">
-      <div class="fin-card fin-income"><small>🟢 Prihod</small><strong>${money(totalIncome)}</strong></div>
-      <div class="fin-card fin-expense"><small>🔴 Troškovi</small><strong>${money(totalExpense)}</strong></div>
-      <div class="fin-card fin-profit ${profit < 0 ? 'neg' : ''}"><small>🔵 Dobit</small><strong>${money(profit)}</strong></div>
+      <div class="fin-card fin-income"><small>🟢 Prihod</small><strong>${money(inc)}</strong></div>
+      <div class="fin-card fin-expense"><small>🔴 Troškovi</small><strong>${money(exp)}</strong></div>
+      <div class="fin-card fin-profit ${prof<0?'neg':''}"><small>🔵 Dobit</small><strong>${money(prof)}</strong></div>
     </div>
-
     <button class="btn" onclick="openAddExpenseModal()">➕ Dodaj trošak</button>
-
     <div class="section-title">🧾 Troškovi (${(expenses||[]).length})</div>
-    ${(expenses && expenses.length) ? expenses.map(e => `
+    ${(expenses&&expenses.length)?expenses.map(e=>`
       <div class="card">
         <div class="flex-line">
-          <div>
-            <h3>${esc(e.category.toUpperCase())} — ${money(e.amount)}</h3>
-            <p>${e.expense_date} ${e.description ? '· ' + esc(e.description) : ''}</p>
-          </div>
-          <button class="icon-btn" onclick="deleteExpense('${e.id}')" title="Obriši trošak">🗑️</button>
+          <div><h3>${esc((e.category||'').toUpperCase())} — ${money(e.amount)}</h3><p>${e.expense_date} ${e.description?'· '+esc(e.description):''}</p></div>
+          <button class="icon-btn" onclick="deleteExpense('${e.id}')">🗑️</button>
         </div>
-      </div>
-    `).join('') : `<div class="empty">Nema troškova u ovom periodu.</div>`}
-
+      </div>`).join(''):'<div class="empty">Nema troškova.</div>'}
     <div class="section-title">💰 Prihod po danima</div>
-    ${dayKeys.length ? dayKeys.map(k => `
+    ${dayKeys.length?dayKeys.map(k=>`
       <div class="card">
         <div class="flex-line">
           <div>
-            <h3>${new Date(k + 'T00:00:00').toLocaleDateString('bs-BA', {weekday:'long', day:'2-digit', month:'2-digit', year:'numeric'})}</h3>
-            <p>${byDay[k].items.map(r => `${esc(r.patient?.first_name||'')} ${esc(r.patient?.last_name||'')} (${money(r.charged_amount)})`).join(' · ')}</p>
+            <h3>${new Date(k+'T00:00:00').toLocaleDateString('bs-BA',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})}</h3>
+            <p>${byDay[k].items.map(r=>`${esc(r.patient?.first_name||'')} ${esc(r.patient?.last_name||'')} (${money(r.charged_amount)})`).join(' · ')}</p>
           </div>
           <div style="font-weight:900;color:#166534;font-size:18px">${money(byDay[k].total)}</div>
         </div>
-      </div>
-    `).join('') : `<div class="empty">Nema evidentiranih naplata u ovom periodu.</div>`}
-  `;
+      </div>`).join(''):'<div class="empty">Nema naplata.</div>'}`;
 }
 
-function setFinPeriod(p) {
-  state.finPeriod = p;
-  if (p === 'custom') {
-    if (!state.finFrom || !state.finTo) {
-      const now = new Date();
-      state.finFrom = ymd(new Date(now.getFullYear(), now.getMonth(), 1));
-      state.finTo = ymd(now);
-    }
-  }
-  render();
-}
-
-function applyCustomFinRange() {
-  const f = $('finFromInput')?.value;
-  const t = $('finToInput')?.value;
-  if (f) state.finFrom = f;
-  if (t) state.finTo = t;
-  render();
-}
-
-function openAddExpenseModal() {
-  openModal(`
-    <h2>➕ Novi trošak</h2>
+function openAddExpenseModal(){
+  openModal(`<h2>➕ Novi trošak</h2>
     <label>Kategorija</label>
-    <select id="mExpCat">
-      <option value="kirija">Kirija</option>
-      <option value="struja">Struja</option>
-      <option value="materijal">Materijal</option>
-      <option value="plata">Plata</option>
-      <option value="ostalo">Ostalo</option>
+    <select id="eCat">
+      <option value="kirija">Kirija</option><option value="struja">Struja</option>
+      <option value="materijal">Materijal</option><option value="plata">Plata</option><option value="ostalo">Ostalo</option>
     </select>
-    <label>Iznos *</label>
-    <input id="mExpAmount" type="number" step="0.01" min="0" value="0">
-    <label>Datum</label>
-    <input id="mExpDate" type="date" value="${ymd(new Date())}">
-    <label>Opis (opciono)</label>
-    <input id="mExpDesc" type="text" placeholder="npr. račun za novembar">
+    <label>Iznos *</label><input id="eAmt" type="number" step="0.01" min="0" value="0">
+    <label>Datum</label><input id="eDate" type="date" value="${ymd(new Date())}">
+    <label>Opis</label><input id="eDesc" placeholder="npr. račun novembar">
     <div class="row">
       <button class="btn sec" onclick="closeModal()">Otkaži</button>
       <button class="btn" onclick="saveExpense()">Sačuvaj</button>
-    </div>
-  `);
-  setTimeout(() => $('mExpAmount')?.focus(), 50);
+    </div>`);
 }
 
-async function saveExpense() {
-  const amount = parseFloat($('mExpAmount').value) || 0;
-  if (amount <= 0) return toast('Unesi iznos veći od 0');
-  const category = $('mExpCat').value;
-  const expense_date = $('mExpDate').value || ymd(new Date());
-  const description = $('mExpDesc').value.trim() || null;
-
+async function saveExpense(){
+  const amount=parseFloat($('eAmt').value)||0;
+  if(amount<=0) return toast('Unesi iznos > 0');
   const { error } = await db.from('pjero_expenses').insert({
-    category, amount, expense_date, description
+    category:$('eCat').value, amount,
+    expense_date:$('eDate').value||ymd(new Date()),
+    description:$('eDesc').value.trim()||null
   });
-  if (error) return toast('Greška: ' + error.message);
-  closeModal();
-  toast('Trošak dodat');
-  render();
+  if(error) return toast('Greška: '+error.message);
+  closeModal(); toast('Trošak dodat'); render();
 }
 
-async function deleteExpense(id) {
-  if (!confirm('Obrisati ovaj trošak?')) return;
+async function deleteExpense(id){
+  if(!confirm('Obrisati trošak?')) return;
   const { error } = await db.from('pjero_expenses').delete().eq('id', id);
-  if (error) return toast('Greška: ' + error.message);
-  toast('Trošak obrisan');
-  render();
-}
-
-async function deleteReservation(id) {
-  if (!confirm('Obrisati rezervaciju?')) return;
-  const { error } = await db.from('pjero_reservations').delete().eq('id', id);
-  if (error) return toast('Greška: ' + error.message);
+  if(error) return toast('Greška: '+error.message);
   toast('Obrisano'); render();
 }
 
-async function renderReservationEdit(main, title) {
-  const p = state.params;
-  title.textContent = p.reservationId ? 'Uredi rezervaciju' : 'Nova rezervacija';
-  main.innerHTML = `<div class="empty">Učitavanje...</div>`;
+/* ===== REZERVACIJA FORMA ===== */
+async function renderReservationEdit(){
+  const p=state.params;
+  $('title').textContent = p.reservationId ? 'Uredi rezervaciju' : 'Nova rezervacija';
+  await loadPjeroSettings();
 
-  const [{ data: patients }, { data: services }] = await Promise.all([
+  $('main').innerHTML='<div class="empty">Učitavanje...</div>';
+  const [{ data:patients }, { data:services }] = await Promise.all([
     db.from('pjero_patients').select().order('last_name').limit(500),
-    db.from('pjero_services').select().eq('active', true).order('name'),
+    db.from('pjero_services').select().eq('active', true).order('name')
   ]);
 
-  let r = null;
-  if (p.reservationId) {
+  let r=null;
+  if(p.reservationId){
     const { data } = await db.from('pjero_reservations').select().eq('id', p.reservationId).single();
     r = data;
   }
 
   const startDate = r ? new Date(r.start_at) : (p.startAt ? new Date(p.startAt) : new Date());
-  const durationMin = r
-    ? Math.round((new Date(r.end_at) - new Date(r.start_at)) / 60000)
-    : (parseInt(p.duration, 10) || 30);
+  const dur = r ? Math.round((new Date(r.end_at)-new Date(r.start_at))/60000) : (parseInt(p.duration,10)||30);
 
-  main.innerHTML = `
+  $('main').innerHTML=`
     <label>Pacijent *</label>
     <select id="rPatient">
       <option value="">— izaberi pacijenta —</option>
-      ${(patients || []).map(x => `<option value="${x.id}" ${((r?.patient_id || p.patientId) === x.id) ? 'selected' : ''}>
-        ${esc(x.first_name)} ${esc(x.last_name)}${x.phone ? ' · ' + esc(x.phone) : ''}
-      </option>`).join('')}
+      ${(patients||[]).map(x=>`<option value="${x.id}" ${((r?.patient_id||p.patientId)===x.id)?'selected':''}>${esc(x.first_name)} ${esc(x.last_name)}${x.phone?' · '+esc(x.phone):''}</option>`).join('')}
     </select>
 
     <label>Razlog / usluga</label>
     <select id="rService" onchange="onServiceChange()">
       <option value="">— bez usluge —</option>
-      ${(services || []).map(x => `<option value="${x.id}" data-duration="${x.default_duration_min}" ${(r?.service_id === x.id) ? 'selected' : ''}>
-        ${esc(x.name)} (${x.default_duration_min} min)
-      </option>`).join('')}
+      ${(services||[]).map(x=>`<option value="${x.id}" data-duration="${x.default_duration_min}" ${(r?.service_id===x.id)?'selected':''}>${esc(x.name)} (${x.default_duration_min} min)</option>`).join('')}
+    </select>
+
+    <label>${esc(resLabel())}</label>
+    <select id="rChair">
+      <option value="">— bez / zajednički termin —</option>
+      ${chairsList().map(c=>`<option value="${esc(c)}" ${r?.chair_label===c?'selected':''}>${esc(c)}</option>`).join('')}
     </select>
 
     <label>Datum i vrijeme *</label>
     <input id="rDateTime" type="datetime-local" value="${toLocalInput(startDate)}">
 
     <label>Trajanje (minuti)</label>
-    <input id="rDuration" type="number" min="5" max="480" value="${durationMin}">
+    <input id="rDuration" type="number" min="5" max="720" value="${dur}">
     <div style="margin-bottom:12px">
-      <button class="btn sec sm" onclick="$('rDuration').value=15">15 min</button>
-      <button class="btn sec sm" onclick="$('rDuration').value=30">30 min</button>
-      <button class="btn sec sm" onclick="$('rDuration').value=60">60 min</button>
+      ${[10,15,20,30,45,60].map(n=>`<button class="btn sec sm" onclick="$('rDuration').value=${n}">${n}</button>`).join('')}
     </div>
 
-    <label>Naplaćeno (iznos) — ostavi 0 ako nije naplaćeno</label>
-    <input id="rCharged" type="number" step="0.01" min="0" value="${r?.charged_amount || 0}">
+    <label>Naplaćeno (iznos)</label>
+    <input id="rCharged" type="number" step="0.01" min="0" value="${r?.charged_amount||0}">
 
     <label>Napomena</label>
-    <textarea id="rNote" rows="3">${esc(r?.note || '')}</textarea>
+    <textarea id="rNote" rows="3">${esc(r?.note||'')}</textarea>
 
-    <button class="btn" onclick="saveReservation()">💾 Sačuvaj rezervaciju</button>
-    ${r ? `<button class="btn danger" onclick="deleteReservation('${r.id}')">🗑️ Obriši</button>` : ''}
+    <button class="btn" onclick="saveReservation()">💾 Sačuvaj</button>
+    ${r?`<button class="btn sec" onclick="printSingleReservation('${r.id}')">🖨️ Štampaj rezervaciju</button>`:''}
+    ${r?`<button class="btn danger" onclick="deleteReservation('${r.id}')">🗑️ Obriši</button>`:''}
   `;
 }
 
-function toLocalInput(d) {
-  const pad = n => String(n).padStart(2,'0');
-  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-function onServiceChange() {
-  const sel = $('rService');
-  const opt = sel.options[sel.selectedIndex];
-  if (opt?.dataset?.duration) $('rDuration').value = opt.dataset.duration;
-}
+function toLocalInput(d){ const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+function onServiceChange(){ const sel=$('rService'), opt=sel.options[sel.selectedIndex]; if(opt?.dataset?.duration) $('rDuration').value=opt.dataset.duration; }
 
-async function saveReservation() {
-  const patient_id = $('rPatient').value;
-  if (!patient_id) return toast('Izaberi pacijenta');
-  const dt = $('rDateTime').value;
-  if (!dt) return toast('Unesi datum i vrijeme');
-  const duration = parseInt($('rDuration').value, 10);
-  if (!duration || duration < 5) return toast('Trajanje min 5 min');
-  const charged_amount = parseFloat($('rCharged')?.value) || 0;
+async function saveReservation(){
+  const patient_id=$('rPatient').value;
+  if(!patient_id) return toast('Izaberi pacijenta');
+  const dt=$('rDateTime').value;
+  if(!dt) return toast('Unesi datum i vrijeme');
+  const duration=parseInt($('rDuration').value,10);
+  if(!duration||duration<5) return toast('Trajanje min 5');
+  const charged_amount = parseFloat($('rCharged').value)||0;
+  const chair_label = $('rChair')?.value || null;
 
-  const start = new Date(dt);
-  const end = new Date(start.getTime() + duration * 60000);
+  const start=new Date(dt), end=new Date(start.getTime()+duration*60000);
 
-  const payload = {
-    patient_id,
-    service_id: $('rService').value || null,
-    start_at: start.toISOString(),
-    end_at: end.toISOString(),
-    charged_amount,
-    note: $('rNote').value.trim() || null,
+  const payload={
+    patient_id, service_id:$('rService').value||null,
+    chair_label,
+    start_at:start.toISOString(), end_at:end.toISOString(),
+    charged_amount, note:$('rNote').value.trim()||null
   };
 
   let error;
-  if (state.params.reservationId) {
-    ({ error } = await db.from('pjero_reservations').update(payload).eq('id', state.params.reservationId));
-  } else {
-    ({ error } = await db.from('pjero_reservations').insert(payload));
-  }
-  if (error) return toast('Greška: ' + error.message);
-
-  toast('✅ Rezervacija sačuvana');
-  state.day = start;
-  state.history = state.history.filter(h => h.view !== 'reservation_edit');
+  if(state.params.reservationId){ ({error}=await db.from('pjero_reservations').update(payload).eq('id', state.params.reservationId)); }
+  else { ({error}=await db.from('pjero_reservations').insert(payload)); }
+  if(error) return toast('Greška: '+error.message);
+  toast('✅ Sačuvano'); state.day=start;
+  state.history = state.history.filter(h=>h.view!=='reservation_edit');
   show('preview');
 }
 
-function renderAdminPin(main, title) {
-  title.textContent = 'Admin';
-  main.innerHTML = `
+async function deleteReservation(id){
+  if(!confirm('Obrisati rezervaciju?')) return;
+  const { error } = await db.from('pjero_reservations').delete().eq('id', id);
+  if(error) return toast('Greška: '+error.message);
+  toast('Obrisano'); render();
+}
+
+/* ===== ŠTAMPA ===== */
+async function printSingleReservation(id){
+  await loadPjeroSettings();
+  const { data:r } = await db.from('pjero_reservations')
+    .select('*, patient:pjero_patients(first_name,last_name,phone), service:pjero_services(name)')
+    .eq('id', id).single();
+  if(!r) return;
+  $('printArea').innerHTML=`
+    <h1>PJERO</h1>
+    <div>Rezervacija termina</div>
+    <table>
+      <tr><th>Pacijent</th><td>${esc(r.patient?.first_name||'')} ${esc(r.patient?.last_name||'')}</td></tr>
+      <tr><th>Telefon</th><td>${esc(r.patient?.phone||'')}</td></tr>
+      <tr><th>${esc(resLabel())}</th><td>${esc(r.chair_label||'—')}</td></tr>
+      <tr><th>Datum</th><td>${fmtDateTime(r.start_at)} – ${fmtTime(r.end_at)}</td></tr>
+      <tr><th>Usluga</th><td>${esc(r.service?.name||'—')}</td></tr>
+      <tr><th>Naplata</th><td>${money(r.charged_amount)}</td></tr>
+      <tr><th>Napomena</th><td>${esc(r.note||'—')}</td></tr>
+    </table>`;
+  window.print();
+}
+
+async function printDay(){
+  await loadPjeroSettings();
+  const day=state.day;
+  const start=new Date(day.getFullYear(),day.getMonth(),day.getDate());
+  const end=new Date(start.getTime()+86400000);
+
+  const { data:res } = await db.from('pjero_reservations')
+    .select('*, patient:pjero_patients(first_name,last_name), service:pjero_services(name)')
+    .gte('start_at', start.toISOString())
+    .lt('start_at', end.toISOString())
+    .neq('status','otkazano').order('start_at');
+
+  $('printArea').innerHTML=`
+    <h1>PJERO</h1>
+    <div>Raspored za ${fmtDate(day)}</div>
+    <table>
+      <thead><tr><th>Vrijeme</th><th>Pacijent</th><th>${esc(resLabel())}</th><th>Usluga</th><th>Naplata</th><th>Napomena</th></tr></thead>
+      <tbody>${(res||[]).map(r=>`<tr>
+        <td>${fmtTime(r.start_at)}–${fmtTime(r.end_at)}</td>
+        <td>${esc(r.patient?.first_name||'')} ${esc(r.patient?.last_name||'')}</td>
+        <td>${esc(r.chair_label||'—')}</td>
+        <td>${esc(r.service?.name||'—')}</td>
+        <td>${money(r.charged_amount)}</td>
+        <td>${esc(r.note||'')}</td>
+      </tr>`).join('') || '<tr><td colspan="6">Nema termina</td></tr>'}</tbody>
+    </table>`;
+  window.print();
+}
+
+/* ===== ADMIN ===== */
+function renderAdminPin(main, title){
+  title.textContent='Admin';
+  main.innerHTML=`
     <div style="max-width:340px;margin:30px auto;text-align:center">
       <h2>🔒 Admin panel</h2>
       <p style="color:#64748b">Unesi PIN (0000)</p>
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" class="pin-input"
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="6" class="pin-input"
              onkeydown="if(event.key==='Enter')checkPin()">
       <button class="btn" onclick="checkPin()">Uđi</button>
       <button class="btn sec" onclick="show('home')">Nazad na početni</button>
-    </div>
-  `;
-  setTimeout(() => $('pinInput')?.focus(), 50);
+    </div>`;
+  setTimeout(()=>$('pinInput')?.focus(), 50);
 }
 
-async function checkPin() {
+async function checkPin(){
   const val = $('pinInput').value.trim();
-  let expected = state.pin;
-  try {
+  let exp = state.pin || '0000';
+  try{
     const { data } = await db.from('pjero_settings').select('value').eq('key','admin_pin_ui').single();
-    if (data?.value) expected = String(data.value).replace(/"/g,'');
-  } catch(e){}
-  if (val !== expected && val !== '0000') return toast('Pogrešan PIN');
+    if(data?.value) exp = String(data.value).replace(/"/g,'');
+  }catch(e){}
+  if(val !== exp && val !== '0000') return toast('Pogrešan PIN');
   state.adminAuthed = true;
-  state.pin = expected;
+  state.pin = exp;
   show('admin_home');
 }
 
-function renderAdminHome(main, title) {
-  title.textContent = 'Admin panel';
-  if (!state.adminAuthed) { show('admin_pin'); return; }
-  main.innerHTML = `
+function renderAdminHome(main, title){
+  title.textContent='Admin panel';
+  if(!state.adminAuthed) return show('admin_pin');
+  main.innerHTML=`
     <button class="btn" onclick="show('admin_patients')">👥 Pacijenti</button>
     <button class="btn sec" onclick="show('admin_services')">📋 Razlozi / usluge</button>
     <button class="btn sec" onclick="show('admin_hours')">🕐 Radno vrijeme i smjene</button>
-    <button class="btn sec" onclick="show('admin_settings')">⚙️ Podešavanja (slot 15/30/60, PIN)</button>
-    <button class="btn sec" onclick="show('admin_logs')">📜 Logovi / istorija radnji</button>
-    <button class="btn sec" onclick="state.adminAuthed=false;show('home')">🚪 Zaključaj admin</button>
-  `;
+    <button class="btn sec" onclick="show('admin_settings')">⚙️ Podešavanja (${esc(resLabel())}, slot, PIN)</button>
+    <button class="btn sec" onclick="show('admin_logs')">📜 Logovi</button>
+    <button class="btn sec" onclick="state.adminAuthed=false;show('home')">🚪 Zaključaj admin</button>`;
 }
 
-function renderAdminPatients(main, title) {
-  title.textContent = 'Pacijenti (Admin)';
-  main.innerHTML = `<button class="btn" onclick="openNewPatientModal()">➕ Novi pacijent</button><div id="admPatList"><div class="empty">Učitavanje...</div></div>`;
+function renderAdminPatients(main, title){
+  title.textContent='Pacijenti (Admin)';
+  main.innerHTML=`<button class="btn" onclick="openNewPatientModal()">➕ Novi pacijent</button>
+    <div id="admPatList"><div class="empty">Učitavanje...</div></div>`;
   loadAdminPatients();
 }
-
-async function loadAdminPatients() {
-  const { data } = await db.from('pjero_patients').select().order('created_at', { ascending: false }).limit(200);
-  const el = $('admPatList');
-  if (!el) return;
-  el.innerHTML = (data || []).map(p => `
-    <div class="card">
-      <div class="flex-line">
-        <div>
-          <h3>${esc(p.first_name)} ${esc(p.last_name)}</h3>
-          <p>${esc(p.phone || '')} ${p.city ? '· ' + esc(p.city) : ''}</p>
-        </div>
-        <div style="display:flex;gap:6px">
-          <button class="icon-btn" onclick="openHistoryModal('${p.id}')" title="Istorija">📜</button>
-          <button class="icon-btn" onclick="openEditPatientModal('${p.id}')">✏️</button>
-          <button class="icon-btn" onclick="adminDeletePatient('${p.id}')">🗑️</button>
-        </div>
-      </div>
-    </div>
-  `).join('') || `<div class="empty">Nema pacijenata.</div>`;
+async function loadAdminPatients(){
+  const { data } = await db.from('pjero_patients').select().order('created_at',{ascending:false}).limit(200);
+  const el=$('admPatList'); if(!el) return;
+  el.innerHTML=(data||[]).map(p=>`
+    <div class="card"><div class="flex-line"><div><h3>${esc(p.first_name)} ${esc(p.last_name)}</h3><p>${esc(p.phone||'')} ${p.city?'· '+esc(p.city):''}</p></div>
+    <div style="display:flex;gap:6px">
+      <button class="icon-btn" onclick="openHistoryModal('${p.id}')" title="Istorija">📜</button>
+      <button class="icon-btn" onclick="openEditPatientModal('${p.id}')" title="Uredi">✏️</button>
+      <button class="icon-btn" onclick="adminDeletePatient('${p.id}')" title="Obriši">🗑️</button>
+    </div></div></div>`).join('') || '<div class="empty">Nema pacijenata.</div>';
 }
-
-async function adminDeletePatient(id) {
-  if (!confirm('Obrisati pacijenta i sve njegove rezervacije?')) return;
+async function adminDeletePatient(id){
+  if(!confirm('Obrisati pacijenta i sve njegove rezervacije?')) return;
   const { error } = await db.from('pjero_patients').delete().eq('id', id);
-  if (error) return toast('Greška: ' + error.message);
+  if(error) return toast('Greška: '+error.message);
   toast('Obrisano'); loadAdminPatients();
 }
 
-async function renderAdminServices(main, title) {
-  title.textContent = 'Razlozi / usluge';
+async function renderAdminServices(main, title){
+  title.textContent='Razlozi / usluge';
   const { data } = await db.from('pjero_services').select().order('name');
-  main.innerHTML = `
-    <button class="btn" onclick="openAddServiceModal()">➕ Nova usluga</button>
-    ${(data || []).map(s => `
-      <div class="card">
-        <div class="flex-line">
-          <div>
-            <h3>${esc(s.name)}</h3>
-            <p>${s.default_duration_min} min</p>
-          </div>
-          <div style="display:flex;gap:6px">
-            <button class="icon-btn" onclick="openEditServiceModal('${s.id}')">✏️</button>
-            <button class="icon-btn" onclick="deleteService('${s.id}')">🗑️</button>
-          </div>
-        </div>
-      </div>
-    `).join('') || `<div class="empty">Nema usluga.</div>`}
-  `;
+  main.innerHTML=`<button class="btn" onclick="openAddServiceModal()">➕ Nova usluga</button>
+    ${(data||[]).map(s=>`
+      <div class="card"><div class="flex-line"><div><h3>${esc(s.name)}</h3><p>${s.default_duration_min} min</p></div>
+      <div style="display:flex;gap:6px">
+        <button class="icon-btn" onclick="openEditServiceModal('${s.id}')">✏️</button>
+        <button class="icon-btn" onclick="deleteService('${s.id}')">🗑️</button>
+      </div></div></div>`).join('') || '<div class="empty">Nema usluga.</div>'}`;
 }
-
-function openAddServiceModal() {
-  openModal(`
-    <h2>Nova usluga / razlog</h2>
-    <label>Naziv (npr. Kontrola, Vađenje zuba)</label><input id="mSrvName">
-    <label>Trajanje (minute)</label><input id="mSrvDur" type="number" value="30">
+function openAddServiceModal(){
+  openModal(`<h2>Nova usluga</h2>
+    <label>Naziv</label><input id="uName">
+    <label>Trajanje (min)</label><input id="uDur" type="number" value="30">
     <div class="row">
       <button class="btn sec" onclick="closeModal()">Otkaži</button>
       <button class="btn" onclick="saveService()">Sačuvaj</button>
-    </div>
-  `);
+    </div>`);
 }
-async function saveService() {
-  const name = $('mSrvName').value.trim();
-  if (!name) return toast('Unesi naziv');
+async function saveService(){
+  const name=$('uName').value.trim(); if(!name) return toast('Naziv');
   const { error } = await db.from('pjero_services').insert({
-    name, default_duration_min: parseInt($('mSrvDur').value,10) || 30
+    name, default_duration_min:parseInt($('uDur').value,10)||30
   });
-  if (error) return toast('Greška: ' + error.message);
+  if(error) return toast('Greška: '+error.message);
   closeModal(); toast('Dodato'); render();
 }
-async function openEditServiceModal(id) {
-  const { data: s } = await db.from('pjero_services').select().eq('id', id).single();
-  openModal(`
-    <h2>Uredi uslugu</h2>
-    <label>Naziv</label><input id="mSrvName" value="${esc(s.name)}">
-    <label>Trajanje (min)</label><input id="mSrvDur" type="number" value="${s.default_duration_min}">
+async function openEditServiceModal(id){
+  const { data:s } = await db.from('pjero_services').select().eq('id', id).single();
+  openModal(`<h2>Uredi uslugu</h2>
+    <label>Naziv</label><input id="uName" value="${esc(s.name)}">
+    <label>Trajanje</label><input id="uDur" type="number" value="${s.default_duration_min}">
     <div class="row">
       <button class="btn sec" onclick="closeModal()">Otkaži</button>
       <button class="btn" onclick="updateService('${id}')">Sačuvaj</button>
-    </div>
-  `);
+    </div>`);
 }
-async function updateService(id) {
-  const name = $('mSrvName').value.trim();
-  const dur = parseInt($('mSrvDur').value, 10) || 30;
-  const { error } = await db.from('pjero_services').update({ name, default_duration_min: dur }).eq('id', id);
-  if (error) return toast('Greška: ' + error.message);
+async function updateService(id){
+  const { error } = await db.from('pjero_services').update({
+    name:$('uName').value.trim(), default_duration_min:parseInt($('uDur').value,10)||30
+  }).eq('id', id);
+  if(error) return toast('Greška: '+error.message);
   closeModal(); toast('Sačuvano'); render();
 }
-async function deleteService(id) {
-  if (!confirm('Obrisati uslugu?')) return;
+async function deleteService(id){
+  if(!confirm('Obrisati uslugu?')) return;
   const { error } = await db.from('pjero_services').delete().eq('id', id);
-  if (error) return toast('Greška: ' + error.message);
+  if(error) return toast('Greška: '+error.message);
   toast('Obrisano'); render();
 }
 
-async function renderAdminHours(main, title) {
-  title.textContent = 'Radno vrijeme i smjene';
+async function renderAdminHours(main, title){
+  title.textContent='Radno vrijeme';
   const { data } = await db.from('pjero_working_hours').select().order('day_of_week').order('shift');
-  const dayNames = ['Nedjelja','Ponedjeljak','Utorak','Srijeda','Četvrtak','Petak','Subota'];
-  main.innerHTML = `
+  const dn=['Nedjelja','Ponedjeljak','Utorak','Srijeda','Četvrtak','Petak','Subota'];
+  main.innerHTML=`
     <button class="btn" onclick="openAddHoursModal()">➕ Dodaj smjenu / termin</button>
-    ${(data || []).map(w => `
-      <div class="card">
-        <div class="flex-line">
-          <div>
-            <h3>${dayNames[w.day_of_week]} · ${w.shift}</h3>
-            <p>${w.start_time.slice(0,5)} – ${w.end_time.slice(0,5)}</p>
-          </div>
-          <button class="icon-btn" onclick="deleteHours('${w.id}')">🗑️</button>
-        </div>
-      </div>
-    `).join('') || `<div class="empty">Nema unosa.</div>`}
-  `;
+    ${(data||[]).map(w=>`
+      <div class="card"><div class="flex-line"><div><h3>${dn[w.day_of_week]} · ${w.shift}</h3><p>${w.start_time.slice(0,5)} – ${w.end_time.slice(0,5)}</p></div>
+      <button class="icon-btn" onclick="deleteHours('${w.id}')">🗑️</button></div></div>`).join('') || '<div class="empty">Nema unosa.</div>'}`;
 }
-
-function openAddHoursModal() {
-  openModal(`
-    <h2>Dodaj radno vrijeme</h2>
+function openAddHoursModal(){
+  openModal(`<h2>Dodaj radno vrijeme</h2>
     <label>Dan</label>
-    <select id="mDay">
-      <option value="1">Ponedjeljak</option><option value="2">Utorak</option>
-      <option value="3">Srijeda</option><option value="4">Četvrtak</option>
-      <option value="5">Petak</option><option value="6">Subota</option>
-      <option value="0">Nedjelja</option>
+    <select id="hDay">
+      <option value="1">Ponedjeljak</option><option value="2">Utorak</option><option value="3">Srijeda</option>
+      <option value="4">Četvrtak</option><option value="5">Petak</option><option value="6">Subota</option><option value="0">Nedjelja</option>
     </select>
     <label>Smjena</label>
-    <select id="mShift"><option value="prva">Prva</option><option value="druga">Druga</option></select>
-    <label>Početak</label><input id="mStart" type="time" value="08:00">
-    <label>Kraj</label><input id="mEnd" type="time" value="13:00">
+    <select id="hShift"><option value="prva">Prva</option><option value="druga">Druga</option></select>
+    <label>Početak</label><input id="hStart" type="time" value="08:00">
+    <label>Kraj</label><input id="hEnd" type="time" value="13:00">
     <div class="row">
       <button class="btn sec" onclick="closeModal()">Otkaži</button>
       <button class="btn" onclick="saveHours()">Sačuvaj</button>
-    </div>
-  `);
+    </div>`);
 }
-async function saveHours() {
+async function saveHours(){
   const { error } = await db.from('pjero_working_hours').insert({
-    day_of_week: parseInt($('mDay').value,10),
-    shift: $('mShift').value,
-    start_time: $('mStart').value,
-    end_time: $('mEnd').value,
+    day_of_week:parseInt($('hDay').value,10),
+    shift:$('hShift').value, start_time:$('hStart').value, end_time:$('hEnd').value,
+    active:true
   });
-  if (error) return toast('Greška: ' + error.message);
+  if(error) return toast('Greška: '+error.message);
   closeModal(); toast('Dodato'); render();
 }
-async function deleteHours(id) {
-  if (!confirm('Obrisati termin?')) return;
+async function deleteHours(id){
+  if(!confirm('Obrisati termin?')) return;
   const { error } = await db.from('pjero_working_hours').delete().eq('id', id);
-  if (error) return toast('Greška: ' + error.message);
+  if(error) return toast('Greška: '+error.message);
   toast('Obrisano'); render();
 }
 
-async function renderAdminSettings(main, title) {
-  title.textContent = 'Podešavanja';
-  const { data } = await db.from('pjero_settings').select();
-  const map = Object.fromEntries((data || []).map(x => [x.key, x.value]));
-  const slotVal = Number(map.slot_minutes) || 30;
-  main.innerHTML = `
-    <label>Dužina slota (na koliko minuta dijeli termine)</label>
-    <select id="setSlot">
-      ${[15,30,60].map(n => `<option value="${n}" ${slotVal === n ? 'selected' : ''}>${n} minuta</option>`).join('')}
-    </select>
+/* ===== PODEŠAVANJA ===== */
+function setResIconEmoji(em){ const el=$('sResIcon'); if(el) el.value = em; }
+
+async function renderAdminSettings(main, title){
+  title.textContent='Podešavanja';
+  await loadPjeroSettings();
+  const map = state.settings || {};
+  const slot = parseInt(map.slot_minutes,10)||30;
+  const chairs = (Array.isArray(map.chairs)?map.chairs:[]).join(', ');
+  const rLabel = map.resource_label || 'Stolica';
+  const rIcon = map.resource_icon || '🪑';
+  const emojiPresets = ['🪑','⭐','💺','🛏️','👨‍⚕️','👩‍⚕️','🦷','💇','💅','🏥','🏢','🎯','💆','🚪'];
+
+  main.innerHTML=`
+    <label>Naziv resursa (npr. Stolica, Kabina, Doktor, Krevet)</label>
+    <input id="sResLabel" value="${esc(rLabel)}" placeholder="Stolica">
+
+    <label>Ikona resursa (izaberi ispod ili upiši)</label>
+    <input id="sResIcon" value="${esc(rIcon)}" placeholder="🪑">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+      ${emojiPresets.map(e=>`<button type="button" class="corner-btn" style="font-size:20px;padding:6px 10px" onclick="setResIconEmoji('${e}')">${e}</button>`).join('')}
+    </div>
+
+    <label>Dužina slota (osnovni slot za rezervacije, minuti)</label>
+    <input id="sSlot" type="number" min="5" max="720" value="${slot}">
+    <div style="margin-bottom:10px">
+      ${[10,15,20,30,45,60].map(n=>`<button class="btn sec sm" onclick="$('sSlot').value=${n}">${n} min</button>`).join('')}
+    </div>
+
+    <label>Nazivi: ${esc(rLabel)} (odvojeno zarezom)</label>
+    <input id="sChairs" value="${esc(chairs)}" placeholder="npr. Željko, Jovana">
+    <p style="font-size:12px;color:#64748b;margin:-6px 0 10px">
+      Ako resurs nazovete po imenu doktora (npr. „Dr. Željko"), lakše ćete u istoriji pacijenta vidjeti kod koga je bio.
+    </p>
+
     <label>Vremenska zona</label>
-    <input id="setTz" value="${esc(map.timezone || 'Europe/Podgorica')}">
+    <input id="sTz" value="${esc(map.timezone||'Europe/Podgorica')}">
+
     <label>Admin PIN</label>
-    <input id="setPin" value="${esc(map.admin_pin_ui || '0000')}">
-    <button class="btn" onclick="saveSettings()">💾 Sačuvaj</button>
+    <input id="sPin" value="${esc(map.admin_pin_ui||'0000')}">
+
+    <button class="btn" onclick="saveAdminSettings()">💾 Sačuvaj</button>
   `;
 }
 
-async function saveSettings() {
-  const slot = parseInt($('setSlot').value, 10);
-  const tz = $('setTz').value.trim() || 'Europe/Podgorica';
-  const pin = $('setPin').value.trim() || '0000';
-  const { error } = await db.from('pjero_settings').upsert([
-    { key: 'slot_minutes', value: slot },
-    { key: 'timezone', value: tz },
-    { key: 'admin_pin_ui', value: pin },
-  ]);
-  if (error) return toast('Greška: ' + error.message);
-  state.pin = pin;
+async function saveAdminSettings(){
+  const slot = parseInt($('sSlot').value,10);
+  if(!slot || slot<5 || slot>720) return toast('Slot mora biti 5–720 min');
+  const rLabel = $('sResLabel').value.trim() || 'Stolica';
+  const rIcon = $('sResIcon').value.trim() || '🪑';
+  const chairs = $('sChairs').value.split(',').map(s=>s.trim()).filter(Boolean);
+
+  const rows = [
+    { key:'resource_label', value:rLabel, updated_at:new Date().toISOString() },
+    { key:'resource_icon', value:rIcon, updated_at:new Date().toISOString() },
+    { key:'slot_minutes', value:slot, updated_at:new Date().toISOString() },
+    { key:'chairs', value:chairs, updated_at:new Date().toISOString() },
+    { key:'timezone', value:$('sTz').value.trim()||'Europe/Podgorica', updated_at:new Date().toISOString() },
+    { key:'admin_pin_ui', value:$('sPin').value.trim()||'0000', updated_at:new Date().toISOString() }
+  ];
+  for(const r of rows){
+    const { error } = await db.from('pjero_settings').upsert(r, { onConflict:'key' });
+    if(error) return toast('Greška: '+error.message);
+  }
+  state.pin = $('sPin').value.trim()||'0000';
   toast('Sačuvano');
+  await loadPjeroSettings();
+  render();
 }
 
-async function renderAdminLogs(main, title) {
-  title.textContent = 'Logovi radnji';
-  const { data } = await db.from('pjero_audit_logs').select().order('created_at', { ascending: false }).limit(200);
-  main.innerHTML = (data && data.length) ? data.map(l => `
-    <div class="card">
-      <strong>${l.action} · ${l.table_name}</strong>
-      <p style="margin:2px 0;color:#64748b">${fmtDateTime(l.created_at)}</p>
-    </div>
-  `).join('') : `<div class="empty">Nema logova.</div>`;
+async function renderAdminLogs(main, title){
+  title.textContent='Logovi';
+  const { data } = await db.from('pjero_audit_logs').select().order('created_at',{ascending:false}).limit(200);
+  main.innerHTML=(data&&data.length)?data.map(l=>`<div class="card"><strong>${esc(l.action)} · ${esc(l.table_name)}</strong><p>${fmtDateTime(l.created_at)}</p></div>`).join(''):'<div class="empty">Nema logova.</div>';
 }
 
-function initRealtime() {
-  if (!db) return;
-  try {
+/* ===== REALTIME (Pjero) ===== */
+function initRealtime(){
+  if(!db) return;
+  try{
     db.channel('pjero_res_changes')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pjero_reservations' }, async (payload) => {
+      .on('postgres_changes',{event:'INSERT', schema:'public', table:'pjero_reservations'}, async payload=>{
         const r = payload.new;
-        if (markNotifHandled(r.id)) return;
+        if(markNotifHandled(r.id)) return;
 
-        let patientName = 'Pacijent';
-        try {
-          const { data: p } = await db.from('pjero_patients').select('first_name,last_name').eq('id', r.patient_id).single();
-          if (p) patientName = `${p.first_name} ${p.last_name}`;
-        } catch(e){}
+        let nm = 'Pacijent';
+        try{
+          const { data:p } = await db.from('pjero_patients').select('first_name,last_name').eq('id', r.patient_id).single();
+          if(p) nm = `${p.first_name} ${p.last_name}`;
+        }catch(e){}
 
-        const s = new Date(r.start_at), e = new Date(r.end_at);
-        const dur = Math.round((e - s) / 60000);
-        const body = `${patientName} — ${fmtTime(r.start_at)}–${fmtTime(r.end_at)} (${durLabel(dur)})`;
-
+        const dur = Math.round((new Date(r.end_at)-new Date(r.start_at))/60000);
         playNotifSound();
         pushTopNotification({
           title: '🔔 Nova rezervacija',
-          body,
-          onClick: () => { state.day = s; show('preview'); }
+          body: `${nm} — ${fmtTime(r.start_at)}–${fmtTime(r.end_at)} (${durLabel(dur)})${r.chair_label?' · '+resIcon()+' '+r.chair_label:''}`,
+          onClick: ()=>{ state.day=new Date(r.start_at); show('preview'); }
         });
-
-        if (state.view === 'preview' || state.view === 'manager' || state.view === 'finance') render();
+        if(['preview','manager','finance'].includes(state.view)) render();
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pjero_reservations' }, () => {
-        if (state.view === 'preview' || state.view === 'manager' || state.view === 'finance') render();
+      .on('postgres_changes',{event:'UPDATE', schema:'public', table:'pjero_reservations'}, ()=>{
+        if(['preview','manager','finance'].includes(state.view)) render();
       })
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'pjero_reservations' }, () => {
-        if (state.view === 'preview' || state.view === 'manager' || state.view === 'finance') render();
+      .on('postgres_changes',{event:'DELETE', schema:'public', table:'pjero_reservations'}, ()=>{
+        if(['preview','manager','finance'].includes(state.view)) render();
       })
       .subscribe();
-  } catch(e){}
+  }catch(e){}
 }
 
-render();
-setTimeout(initRealtime, 250);
-setTimeout(() => { saveSubscriptionId(true); updateNotifButtons(); }, 2000);
+/* ===== START ===== */
+(async function(){
+  await loadPjeroSettings();
+  render();
+  initRealtime();
+})();
 </script>
 </body>
 </html>
