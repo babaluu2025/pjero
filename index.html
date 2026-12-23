@@ -178,7 +178,8 @@ try{
 const state = {
   view:'home', params:{}, history:[], day:new Date(),
   adminAuthed:false, pin:'0000', mgrDays:14,
-  settings:{}, finPeriod:'month'
+  settings:{}, finPeriod:'month',
+  myCreatedIds: new Set()   // lokalno zapamćeni ID-jevi rezervacija koje je ovaj uređaj kreirao
 };
 
 const $ = id => document.getElementById(id);
@@ -366,7 +367,6 @@ function updateNotifButtons(){
   }
 }
 
-/* Setup kartica se prikazuje samo ako nešto treba: nije instalirano, nema dozvole za notifikacije, ili je greška. */
 function updateSetupVisibility(){
   const el = $('setupCard'); if(!el) return;
   const { granted } = getSubInfo();
@@ -980,9 +980,18 @@ async function saveReservation(){
     charged_amount, note:$('rNote').value.trim()||null
   };
 
-  let error;
-  if(state.params.reservationId){ ({error}=await db.from('pjero_reservations').update(payload).eq('id', state.params.reservationId)); }
-  else { ({error}=await db.from('pjero_reservations').insert(payload)); }
+  let error, data;
+  if(state.params.reservationId){
+    const res = await db.from('pjero_reservations').update(payload).eq('id', state.params.reservationId).select().single();
+    error = res.error; data = res.data;
+  } else {
+    const res = await db.from('pjero_reservations').insert(payload).select().single();
+    error = res.error; data = res.data;
+    if(data?.id){
+      state.myCreatedIds.add(data.id);               // zapamti da je ovaj uređaj kreirao
+      setTimeout(()=>state.myCreatedIds.delete(data.id), 30000); // očisti posle 30s
+    }
+  }
   if(error) return toast('Greška: '+error.message);
   toast('✅ Sačuvano'); state.day=start;
   state.history = state.history.filter(h=>h.view!=='reservation_edit');
@@ -1208,6 +1217,23 @@ async function deleteHours(id){
 /* ===== PODEŠAVANJA ===== */
 function setResIconEmoji(em){ const el=$('sResIcon'); if(el) el.value = em; }
 
+/* Upsert bez zavisnosti od ON CONFLICT constrainta:
+   - proba update po key
+   - ako 0 redova -> insert */
+async function saveSettingKey(key, value){
+  const now = new Date().toISOString();
+  const { data:upd, error:uErr } = await db.from('pjero_settings')
+    .update({ value, updated_at: now })
+    .eq('key', key)
+    .select('key');
+  if(uErr) return uErr;
+  if(upd && upd.length > 0) return null; // update uspeo
+
+  const { error:iErr } = await db.from('pjero_settings')
+    .insert({ key, value, updated_at: now });
+  return iErr;
+}
+
 async function renderAdminSettings(main, title){
   title.textContent='Podešavanja';
   await loadPjeroSettings();
@@ -1257,17 +1283,18 @@ async function saveAdminSettings(){
   const rIcon = $('sResIcon').value.trim() || '🪑';
   const chairs = $('sChairs').value.split(',').map(s=>s.trim()).filter(Boolean);
 
-  const rows = [
-    { key:'resource_label', value:rLabel, updated_at:new Date().toISOString() },
-    { key:'resource_icon', value:rIcon, updated_at:new Date().toISOString() },
-    { key:'slot_minutes', value:slot, updated_at:new Date().toISOString() },
-    { key:'chairs', value:chairs, updated_at:new Date().toISOString() },
-    { key:'timezone', value:$('sTz').value.trim()||'Europe/Podgorica', updated_at:new Date().toISOString() },
-    { key:'admin_pin_ui', value:$('sPin').value.trim()||'0000', updated_at:new Date().toISOString() }
+  const pairs = [
+    ['resource_label', rLabel],
+    ['resource_icon', rIcon],
+    ['slot_minutes', slot],
+    ['chairs', chairs],
+    ['timezone', $('sTz').value.trim()||'Europe/Podgorica'],
+    ['admin_pin_ui', $('sPin').value.trim()||'0000']
   ];
-  for(const r of rows){
-    const { error } = await db.from('pjero_settings').upsert(r, { onConflict:'key' });
-    if(error) return toast('Greška: '+error.message);
+
+  for(const [k, v] of pairs){
+    const err = await saveSettingKey(k, v);
+    if(err) return toast('Greška: '+err.message);
   }
   state.pin = $('sPin').value.trim()||'0000';
   toast('Sačuvano');
@@ -1288,6 +1315,14 @@ function initRealtime(){
     db.channel('pjero_res_changes')
       .on('postgres_changes',{event:'INSERT', schema:'public', table:'pjero_reservations'}, async payload=>{
         const r = payload.new;
+
+        // Ako je OVAJ uređaj upravo kreirao rezervaciju, preskoči notifikaciju (samo osveži UI).
+        if(state.myCreatedIds.has(r.id)){
+          state.myCreatedIds.delete(r.id);
+          if(['preview','manager','finance'].includes(state.view)) render();
+          return;
+        }
+
         if(markNotifHandled(r.id)) return;
 
         let nm = 'Pacijent';
